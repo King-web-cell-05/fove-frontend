@@ -168,9 +168,7 @@ export default function Footer() {
 
         {/* Bottom bar */}
         <div className="flex flex-col gap-4 border-t border-[rgba(255,255,255,0.1)] py-6 text-xs text-[#8aa190] sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            © {new Date().getFullYear()} FOVE Road Sense. All rights reserved.
-          </p>
+          <p>© 2026 FOVE Road Sense. All rights reserved.</p>
 
           <a
             href="#home"
