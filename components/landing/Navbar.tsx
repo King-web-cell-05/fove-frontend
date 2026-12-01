@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Instrument_Serif, Manrope } from "next/font/google";
@@ -20,48 +20,89 @@ const sans = Manrope({
 
 const navLinks = [
   { label: "Home", href: "#home" },
-  { label: "About", href: "#about" },
   { label: "Features", href: "#features" },
   { label: "How it works", href: "#how-it-works" },
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
+// Height of the sticky header, used as the scroll stop offset
+const HEADER_OFFSET = 72;
+
+const scrollBehavior = (): ScrollBehavior =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "auto"
+    : "smooth";
+
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [active, setActive] = useState("#home");
 
-  // Scroll state
+  // While a click-triggered scroll is running, don't let scroll tracking
+  // change the active link (prevents flicker through in-between sections)
+  const lockRef = useRef(false);
+  const lockTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncRef = useRef<(() => void) | null>(null);
+
+  const holdLock = (ms: number) => {
+    lockRef.current = true;
+    if (lockTimer.current) clearTimeout(lockTimer.current);
+    lockTimer.current = setTimeout(() => {
+      lockRef.current = false;
+      syncRef.current?.();
+    }, ms);
+  };
+
+  // Scroll state + active section tracking (position based)
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const getActive = () => {
+      const line = window.innerHeight * 0.35;
+      let current = navLinks[0].href;
+
+      for (const link of navLinks) {
+        const el = document.querySelector(link.href);
+        if (el && el.getBoundingClientRect().top <= line) {
+          current = link.href;
+        }
+      }
+      return current;
+    };
+
+    const sync = () => setActive(getActive());
+    syncRef.current = sync;
+
+    let ticking = false;
+
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+
+      if (lockRef.current) {
+        holdLock(150); // extend until the scroll actually stops
+        return;
+      }
+
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        sync();
+        ticking = false;
+      });
+    };
+
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", sync);
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", sync);
+      if (lockTimer.current) clearTimeout(lockTimer.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Active section tracking
-  useEffect(() => {
-    const sections = navLinks
-      .map((l) => document.querySelector(l.href))
-      .filter(Boolean) as Element[];
-
-    if (!sections.length) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActive(`#${entry.target.id}`);
-        });
-      },
-      { rootMargin: "-40% 0px -55% 0px", threshold: 0 }
-    );
-
-    sections.forEach((s) => observer.observe(s));
-    return () => observer.disconnect();
-  }, []);
-
-  // Lock scroll + Escape + close on desktop resize
+  // Lock body scroll while mobile menu is open + Escape + close on desktop resize
   useEffect(() => {
     document.body.style.overflow = menuOpen ? "hidden" : "";
 
@@ -81,25 +122,56 @@ export default function Navbar() {
     };
   }, [menuOpen]);
 
+  // Smooth scroll to a section
+  const goTo = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault();
+
+    const el = document.querySelector(href);
+    if (!el) return;
+
+    const top =
+      href === "#home"
+        ? 0
+        : el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+
+    setActive(href);
+    setMenuOpen(false);
+    document.body.style.overflow = ""; // release immediately so scrolling works on mobile
+
+    holdLock(900);
+    window.scrollTo({ top: Math.max(top, 0), behavior: scrollBehavior() });
+    history.replaceState(null, "", href);
+  };
+
+  // Logo: smooth scroll to top when already on the home page
+  const onLogoClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    setMenuOpen(false);
+
+    if (window.location.pathname === "/") {
+      e.preventDefault();
+      document.body.style.overflow = "";
+      setActive("#home");
+      holdLock(900);
+      window.scrollTo({ top: 0, behavior: scrollBehavior() });
+      history.replaceState(null, "", "/");
+    }
+  };
+
   return (
-<header
-  className={`${sans.className} sticky top-0 z-50 transition-all duration-300 ${
-    scrolled || menuOpen
-      ? "border-b border-[#e3eae2] bg-white/95 shadow-[0_8px_30px_-18px_rgba(25,61,37,0.25)] backdrop-blur-xl"
-      : "border-b border-transparent bg-[#f6f8f5]"
-  }`}
->
+    <header
+      className={`${sans.className} sticky top-0 z-50 transition-all duration-300 ${
+        scrolled || menuOpen
+          ? "border-b border-[#e3eae2] bg-white/95 shadow-[0_8px_30px_-18px_rgba(25,61,37,0.25)] backdrop-blur-xl"
+          : "border-b border-transparent bg-[#f6f8f5]"
+      }`}
+    >
       <nav
         className={`mx-auto flex w-full max-w-[1240px] items-center justify-between px-5 transition-all duration-300 sm:px-8 lg:px-10 ${
           scrolled ? "h-[68px]" : "h-[80px]"
         }`}
       >
         {/* Logo */}
-        <Link
-          href="/"
-          className="group flex items-center gap-3"
-          onClick={() => setMenuOpen(false)}
-        >
+        <Link href="/" className="group flex items-center gap-3" onClick={onLogoClick}>
           <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#1d5b40] to-[#123a28] text-[#b7f56a] shadow-[0_8px_18px_-6px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.18)] transition duration-300 group-hover:scale-105 group-hover:-rotate-3">
             <Route size={22} strokeWidth={2.3} />
           </span>
@@ -124,7 +196,7 @@ export default function Navbar() {
               <a
                 key={link.label}
                 href={link.href}
-                onClick={() => setActive(link.href)}
+                onClick={(e) => goTo(e, link.href)}
                 className={`relative rounded-full px-4 py-2 text-[13px] font-semibold transition-colors duration-200 ${
                   isActive
                     ? "text-[#174c35]"
@@ -205,10 +277,7 @@ export default function Navbar() {
                   <motion.a
                     key={link.label}
                     href={link.href}
-                    onClick={() => {
-                      setActive(link.href);
-                      setMenuOpen(false);
-                    }}
+                    onClick={(e) => goTo(e, link.href)}
                     initial={{ opacity: 0, x: -12 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.05 + i * 0.05, duration: 0.35, ease }}

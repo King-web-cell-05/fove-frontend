@@ -70,7 +70,7 @@ export default function Stats() {
         {/* Section intro */}
         <div className="mx-auto mb-12 max-w-[560px] text-center md:mb-14">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#5b9b47]">
-            How it works
+            Structured observations. Smarter roads.
           </p>
           <h2 className="mt-3 text-[clamp(1.8rem,3.4vw,2.7rem)] font-semibold leading-[1.1] tracking-[-0.03em] text-[#0f1f18]">
             From observation to{" "}
