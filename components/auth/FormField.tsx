@@ -10,7 +10,6 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "className
   error?: string;
   onValueChange: (value: string) => void;
   labelAside?: ReactNode;
-  compact?: boolean;
 };
 
 export default function FormField({
@@ -21,7 +20,6 @@ export default function FormField({
   type = "text",
   onValueChange,
   labelAside,
-  compact = false,
   ...rest
 }: Props) {
   const [show, setShow] = useState(false);
@@ -30,7 +28,7 @@ export default function FormField({
 
   return (
     <div className="min-w-0">
-      <div className={`flex items-center justify-between ${compact ? "mb-1.5" : "mb-2"}`}>
+      <div className="mb-[var(--label-mb,0.375rem)] flex items-center justify-between">
         <label htmlFor={id} className="text-[13px] font-semibold text-[#1a3023]">
           {label}
         </label>
@@ -53,9 +51,9 @@ export default function FormField({
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(e) => onValueChange(e.target.value)}
-          className={`w-full rounded-xl border bg-white pl-11 text-[14px] text-[#0f1f18] outline-none transition duration-200 placeholder:text-[#a3b0a6] ${
-            compact ? "py-3" : "py-3.5"
-          } ${isPassword ? "pr-12" : "pr-4"} ${
+          className={`w-full rounded-xl border bg-white py-[var(--field-py,0.75rem)] pl-11 text-[14px] text-[#0f1f18] outline-none transition duration-200 placeholder:text-[#a3b0a6] ${
+            isPassword ? "pr-12" : "pr-4"
+          } ${
             error
               ? "border-[#e8a39a] focus:border-[#dc5d4d] focus:ring-4 focus:ring-[rgba(220,93,77,0.12)]"
               : "border-[#dbe5d8] hover:border-[#c3d4bf] focus:border-[#2f7a4a] focus:ring-4 focus:ring-[rgba(47,122,74,0.12)]"
@@ -78,9 +76,7 @@ export default function FormField({
         <p
           id={`${id}-error`}
           role="alert"
-          className={`flex items-center gap-1.5 text-[12px] font-medium text-[#c24535] ${
-            compact ? "mt-1.5" : "mt-2"
-          }`}
+          className="mt-1 flex items-center gap-1.5 text-[12px] font-medium text-[#c24535]"
         >
           <AlertCircle size={13} className="shrink-0" />
           {error}

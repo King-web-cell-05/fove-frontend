@@ -1,18 +1,54 @@
 
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
-
 @import "tailwindcss";
 
+/* ========================================
+   FOVE ROAD SENSE — GLOBAL DESIGN SYSTEM
+======================================== */
+
 :root {
+  /* Brand colors */
   --background: #f7f9f6;
   --foreground: #14231b;
+
   --primary: #174c35;
   --primary-dark: #103a29;
+  --primary-light: #eaf3e8;
+
   --accent: #b7f56a;
+  --accent-dark: #82c94a;
+
+  /* Neutral colors */
   --muted: #66756b;
+  --muted-light: #829087;
+
   --surface: #ffffff;
+  --surface-secondary: #f5f8f4;
+
   --border: #e5ebe5;
+  --border-strong: #d6e1d6;
+
+  /* Status colors */
+  --danger: #dc5d4d;
+  --warning: #e59b43;
+  --success: #5c9c66;
+
+  /* Typography */
+  --font-primary: var(--font-jakarta), sans-serif;
+  --font-display: var(--font-dm-serif), serif;
+
+  /* Shadows */
+  --shadow-soft: 0 4px 20px rgba(20, 55, 35, 0.05);
+  --shadow-card: 0 12px 35px rgba(20, 55, 35, 0.07);
+  --shadow-premium: 0 25px 60px rgba(20, 55, 35, 0.12);
+
+  /* Layout */
+  --container-width: 1180px;
+  --section-spacing: 100px;
 }
+
+/* ========================================
+   RESET & BASE STYLES
+======================================== */
 
 * {
   box-sizing: border-box;
@@ -20,13 +56,27 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 90px;
 }
 
 body {
   margin: 0;
+  min-height: 100vh;
   background: var(--background);
   color: var(--foreground);
-  font-family: "DM Sans", sans-serif;
+  font-family: var(--font-primary);
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
 }
 
 button,
@@ -40,21 +90,73 @@ a {
 }
 
 button {
-  font: inherit;
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
 }
 
 ::selection {
-  background: #b7f56a;
-  color: #14231b;
+  background: var(--accent);
+  color: var(--foreground);
 }
 
+/* ========================================
+   TYPOGRAPHY
+======================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin-top: 0;
+  color: var(--foreground);
+  font-family: var(--font-primary);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+
+p {
+  margin-top: 0;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.font-primary {
+  font-family: var(--font-primary);
+}
+
+.gradient-text {
+  background: linear-gradient(
+    100deg,
+    #174c35 10%,
+    #5b9b47 90%
+  );
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+/* ========================================
+   CONTAINER & SECTION LAYOUT
+======================================== */
+
 .container {
-  width: min(1180px, calc(100% - 48px));
+  width: min(var(--container-width), calc(100% - 48px));
   margin-inline: auto;
 }
 
 .section-padding {
-  padding-block: 100px;
+  padding-block: var(--section-spacing);
 }
 
 .section-label {
@@ -71,30 +173,52 @@ button {
 .section-label::before {
   width: 22px;
   height: 2px;
-  background: #82c94a;
+  flex-shrink: 0;
+  background: var(--accent-dark);
   content: "";
 }
 
-.gradient-text {
-  background: linear-gradient(100deg, #174c35 10%, #5b9b47 90%);
-  background-clip: text;
-  color: transparent;
-}
+/* ========================================
+   BACKGROUND EFFECTS
+======================================== */
 
 .hero-grid {
   background-image:
-    linear-gradient(rgba(23, 76, 53, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23, 76, 53, 0.035) 1px, transparent 1px);
+    linear-gradient(
+      rgba(23, 76, 53, 0.035) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(23, 76, 53, 0.035) 1px,
+      transparent 1px
+    );
   background-size: 42px 42px;
 }
 
 .map-grid {
   background-color: #e5eddf;
   background-image:
-    linear-gradient(30deg, transparent 46%, #d0ddc9 47%, #d0ddc9 49%, transparent 50%),
-    linear-gradient(120deg, transparent 45%, #d5e0d0 46%, #d5e0d0 48%, transparent 49%);
+    linear-gradient(
+      30deg,
+      transparent 46%,
+      #d0ddc9 47%,
+      #d0ddc9 49%,
+      transparent 50%
+    ),
+    linear-gradient(
+      120deg,
+      transparent 45%,
+      #d5e0d0 46%,
+      #d5e0d0 48%,
+      transparent 49%
+    );
   background-size: 130px 130px, 170px 170px;
 }
+
+/* ========================================
+   MAP COMPONENTS
+======================================== */
 
 .map-road {
   position: absolute;
@@ -118,37 +242,88 @@ button {
   place-items: center;
   border: 4px solid white;
   border-radius: 50%;
-  background: #e59b43;
+  background: var(--warning);
   color: #fff;
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18);
 }
 
 .map-pin.high {
-  background: #dc5d4d;
+  background: var(--danger);
 }
 
 .map-pin.low {
-  background: #5c9c66;
+  background: var(--success);
 }
 
+/* ========================================
+   CARDS & INTERACTIVE ELEMENTS
+======================================== */
+
 .feature-card {
-  transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .feature-card:hover {
   transform: translateY(-6px);
   border-color: #b7d8b9;
-  box-shadow: 0 18px 40px rgba(20, 55, 35, 0.08);
+  box-shadow: var(--shadow-premium);
 }
 
-@media (max-width: 768px) {
-  .container {
-    width: min(100% - 32px, 1180px);
-  }
+/* ========================================
+   FORM ELEMENTS
+======================================== */
 
-  .section-padding {
-    padding-block: 72px;
-  }
+input,
+textarea,
+select {
+  color: var(--foreground);
+  font-family: var(--font-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9aa69d;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+}
+
+/* ========================================
+   SCROLLBAR
+======================================== */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f0f4ee;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid #f0f4ee;
+  border-radius: 20px;
+  background: #b8cbb6;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #174c35;
+}
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+:focus-visible {
+  outline: 2px solid var(--accent-dark);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -159,5 +334,29 @@ button {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* ========================================
+   RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 768px) {
+  :root {
+    --section-spacing: 72px;
+  }
+
+  .container {
+    width: min(100% - 32px, var(--container-width));
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    font-size: 14px;
+  }
+
+  .section-label {
+    font-size: 11px;
   }
 }
