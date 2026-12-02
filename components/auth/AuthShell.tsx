@@ -14,6 +14,8 @@ type Props = {
   subtitle: string;
   children: React.ReactNode;
   footer: React.ReactNode;
+  /** Compact one-screen layout for longer forms (register) */
+  wide?: boolean;
 };
 
 const roads = [
@@ -92,14 +94,17 @@ export default function AuthShell({
   subtitle,
   children,
   footer,
+  wide = false,
 }: Props) {
   return (
     <main
-      className={`${sans.className} grid min-h-screen bg-[#f6f8f5] lg:grid-cols-[1.08fr_1fr]`}
+      className={`${sans.className} grid min-h-screen bg-[#f6f8f5] lg:h-screen lg:overflow-hidden ${
+        wide ? "lg:grid-cols-[0.85fr_1fr]" : "lg:grid-cols-[1.08fr_1fr]"
+      }`}
     >
       {/* BRAND SIDE (left) */}
-      <aside className="relative hidden overflow-hidden bg-[#0a2a1d] lg:order-1 lg:block">
-        <div className="sticky top-0 h-screen overflow-hidden">
+      <aside className="relative hidden overflow-hidden bg-[#0a2a1d] lg:order-1 lg:block lg:h-screen">
+        <div className="h-full overflow-hidden">
           {/* Backgrounds */}
           <div className="absolute inset-0 bg-gradient-to-br from-[#0f3a28] via-[#0b2e20] to-[#08231a]" />
 
@@ -153,7 +158,7 @@ export default function AuthShell({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.2, ease }}
             >
-              <h2 className="max-w-[540px] text-[clamp(2.4rem,4vw,4rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-white">
+              <h2 className="max-w-[540px] text-[clamp(2.2rem,3.6vw,3.8rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-white">
                 Every report is a step toward{" "}
                 <span
                   className={`${serif.className} pr-1 font-normal italic tracking-[-0.01em] text-[#b7f56a]`}
@@ -180,7 +185,11 @@ export default function AuthShell({
       </aside>
 
       {/* FORM SIDE (right) */}
-      <section className="relative flex flex-col overflow-hidden px-5 py-7 sm:px-10 lg:order-2 lg:px-16">
+      <section
+        className={`relative flex flex-col overflow-hidden px-5 sm:px-10 lg:order-2 lg:h-screen lg:overflow-y-auto lg:px-10 xl:px-16 ${
+          wide ? "py-6 lg:py-5" : "py-7"
+        }`}
+      >
         <div className="pointer-events-none absolute -right-40 -top-40 h-[420px] w-[420px] rounded-full bg-[#dcefd6] opacity-60 blur-[110px]" />
 
         {/* Top bar */}
@@ -219,14 +228,22 @@ export default function AuthShell({
           initial={{ opacity: 0, y: 22 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.7, ease }}
-          className="relative mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-12"
+          className={`relative mx-auto flex w-full flex-1 flex-col justify-center ${
+            wide ? "max-w-[520px] py-6 lg:py-3" : "max-w-[440px] py-12"
+          }`}
         >
           <span className="inline-flex w-fit items-center gap-2 rounded-full border border-[#d8e5d4] bg-white/80 px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#41664b] shadow-[0_1px_2px_rgba(20,50,30,0.05)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#70b64a]" />
             {eyebrow}
           </span>
 
-          <h1 className="mt-5 text-[clamp(2rem,3.6vw,2.8rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-[#0f1f18]">
+          <h1
+            className={`font-semibold leading-[1.08] tracking-[-0.035em] text-[#0f1f18] ${
+              wide
+                ? "mt-3 text-[clamp(1.75rem,2.6vw,2.3rem)]"
+                : "mt-5 text-[clamp(2rem,3.6vw,2.8rem)]"
+            }`}
+          >
             {title}{" "}
             <span
               className={`${serif.className} bg-gradient-to-r from-[#174c35] via-[#2f7a4a] to-[#6db44c] bg-clip-text pr-1 font-normal italic tracking-[-0.01em] text-transparent`}
@@ -236,13 +253,21 @@ export default function AuthShell({
             </span>
           </h1>
 
-          <p className="mt-4 text-[15px] leading-[1.7] text-[#5d6e63]">
+          <p
+            className={`text-[#5d6e63] ${
+              wide ? "mt-2 text-[14px] leading-[1.6]" : "mt-4 text-[15px] leading-[1.7]"
+            }`}
+          >
             {subtitle}
           </p>
 
-          <div className="mt-8">{children}</div>
+          <div className={wide ? "mt-5" : "mt-8"}>{children}</div>
 
-          <div className="mt-8 text-center text-[14px] text-[#647268]">
+          <div
+            className={`text-center text-[14px] text-[#647268] ${
+              wide ? "mt-5" : "mt-8"
+            }`}
+          >
             {footer}
           </div>
         </motion.div>
