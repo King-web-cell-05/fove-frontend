@@ -1,9 +1,11 @@
-import React from 'react'
+import type { Metadata } from "next";
+import RegisterForm from "@/components/auth/RegisterForm";
 
-const page = () => {
-  return (
-    <div>page</div>
-  )
+export const metadata: Metadata = {
+  title: "Create account | FOVE Road Sense",
+  description: "Create your FOVE Road Sense account and start reporting road hazards.",
+};
+
+export default function RegisterPage() {
+  return <RegisterForm />;
 }
-
-export default page
