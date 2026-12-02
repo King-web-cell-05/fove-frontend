@@ -106,27 +106,7 @@ export default function Footer() {
               community reporting, geospatial technology and road intelligence.
             </p>
 
-            <div className="mt-7 flex gap-3">
-              <a
-                href="https://github.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="GitHub"
-                className={socialClass}
-              >
-                <GithubIcon />
-              </a>
-
-              <a
-                href="https://www.linkedin.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="LinkedIn"
-                className={socialClass}
-              >
-                <LinkedinIcon />
-              </a>
-            </div>
+           
           </div>
 
           {/* Explore */}
