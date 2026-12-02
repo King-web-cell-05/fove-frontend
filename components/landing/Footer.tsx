@@ -1,18 +1,6 @@
+
 import Link from "next/link";
-import { Instrument_Serif, Manrope } from "next/font/google";
 import { Route, ArrowUpRight, ArrowUp } from "lucide-react";
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const sans = Manrope({
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const footerLinks = {
   platform: [
@@ -24,6 +12,9 @@ const footerLinks = {
     { label: "Create account", href: "/register" },
   ],
 };
+
+const linkClass =
+  "group flex w-fit items-center gap-2 text-[14px] font-medium text-[#a9bcae] transition-colors duration-200 hover:text-[#b7f56a]";
 
 function GithubIcon() {
   return (
@@ -56,25 +47,22 @@ function LinkedinIcon() {
 }
 
 const socialClass =
-  "grid h-11 w-11 place-items-center rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-[#b9cbbd] transition duration-300 hover:-translate-y-0.5 hover:border-[#b7f56a] hover:bg-[rgba(183,245,106,0.08)] hover:text-[#b7f56a]";
-
-const linkClass =
-  "group flex w-fit items-center gap-2 text-[14px] font-medium text-[#a9bcae] transition duration-200 hover:text-[#b7f56a]";
+  "grid h-10 w-10 place-items-center rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-[#b9cbbd] transition duration-300 hover:-translate-y-0.5 hover:border-[#b7f56a] hover:bg-[rgba(183,245,106,0.08)] hover:text-[#b7f56a]";
 
 export default function Footer() {
   return (
-    <footer
-      className={`${sans.className} relative isolate overflow-hidden bg-[#0b2a1d] text-white`}
-    >
-      {/* Glows */}
+    <footer className="relative isolate overflow-hidden bg-[#0b2a1d] text-white">
+      {/* Background glows */}
       <div className="pointer-events-none absolute -left-32 -top-32 -z-10 h-[420px] w-[420px] rounded-full bg-[rgba(183,245,106,0.07)] blur-[110px]" />
+
       <div className="pointer-events-none absolute -right-32 bottom-0 -z-10 h-[420px] w-[420px] rounded-full bg-[rgba(108,187,114,0.12)] blur-[120px]" />
 
       {/* Top highlight */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(183,245,106,0.35)] to-transparent" />
 
       <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-10">
-        <div className="grid gap-14 pb-14 pt-20 md:grid-cols-[1.6fr_1fr_1fr] md:gap-12">
+        {/* Main footer content */}
+        <div className="grid gap-10 pb-10 pt-14 md:grid-cols-[1.6fr_1fr_1fr] md:gap-10 md:pb-12 md:pt-16">
           {/* Brand */}
           <div>
             <Link href="/" className="group inline-flex items-center gap-3">
@@ -83,41 +71,44 @@ export default function Footer() {
               </span>
 
               <span className="leading-none">
-                <span className="block text-[22px] font-extrabold tracking-[-0.04em]">
+                <span className="font-heading block text-[22px] font-extrabold tracking-[-0.04em]">
                   FOVE<span className="text-[#b7f56a]">.</span>
                 </span>
-                <span
-                  className={`${serif.className} mt-1 block text-[14px] italic tracking-[0.02em] text-[#9db3a2]`}
-                >
-                  Road Sense
+
+                <span className="font-heading mt-1 block text-[12px] font-medium tracking-[0.08em] text-[#9db3a2]">
+                  ROAD SENSE
                 </span>
               </span>
             </Link>
 
-            <p
-              className={`${serif.className} mt-8 max-w-[420px] text-[clamp(1.7rem,2.6vw,2.2rem)] leading-[1.15] tracking-[-0.01em] text-white`}
-            >
+            <p className="font-heading mt-6 max-w-[420px] text-[clamp(1.7rem,2.6vw,2.2rem)] font-semibold leading-[1.15] tracking-[-0.04em] text-white">
               Smarter roads.{" "}
-              <span className="italic text-[#b7f56a]">Safer journeys.</span>
+              <span className="italic text-[#b7f56a]">
+                Safer journeys.
+              </span>
             </p>
 
-            <p className="mt-5 max-w-[400px] text-[14px] leading-[1.8] text-[#9db3a2]">
+            <p className="font-primary mt-4 max-w-[400px] text-[14px] leading-[1.8] text-[#9db3a2]">
               Building a smarter approach to road condition monitoring through
               community reporting, geospatial technology and road intelligence.
             </p>
-
-           
           </div>
 
           {/* Explore */}
           <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#b7f56a]">
+            <h3 className="font-heading text-[11px] font-bold uppercase tracking-[0.2em] text-[#b7f56a]">
               Explore
             </h3>
-            <div className="mt-6 flex flex-col gap-4">
+
+            <div className="mt-5 flex flex-col gap-3.5">
               {footerLinks.platform.map((link) => (
-                <a key={link.label} href={link.href} className={linkClass}>
+                <a
+                  key={link.label}
+                  href={link.href}
+                  className={`${linkClass} font-primary`}
+                >
                   {link.label}
+
                   <ArrowUpRight
                     size={13}
                     className="-translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100"
@@ -129,13 +120,19 @@ export default function Footer() {
 
           {/* Account */}
           <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#b7f56a]">
+            <h3 className="font-heading text-[11px] font-bold uppercase tracking-[0.2em] text-[#b7f56a]">
               Your account
             </h3>
-            <div className="mt-6 flex flex-col gap-4">
+
+            <div className="mt-5 flex flex-col gap-3.5">
               {footerLinks.account.map((link) => (
-                <Link key={link.label} href={link.href} className={linkClass}>
+                <Link
+                  key={link.label}
+                  href={link.href}
+                  className={`${linkClass} font-primary`}
+                >
                   {link.label}
+
                   <ArrowUpRight
                     size={13}
                     className="-translate-x-1 opacity-0 transition duration-200 group-hover:translate-x-0 group-hover:opacity-100"
@@ -147,14 +144,17 @@ export default function Footer() {
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-4 border-t border-[rgba(255,255,255,0.1)] py-6 text-xs text-[#8aa190] sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 FOVE Road Sense. All rights reserved.</p>
+        <div className="flex flex-col gap-4 border-t border-[rgba(255,255,255,0.1)] py-5 text-xs text-[#8aa190] sm:flex-row sm:items-center sm:justify-between">
+          <p className="font-primary">
+            © 2026 FOVE Road Sense. All rights reserved.
+          </p>
 
           <a
             href="#home"
-            className="group inline-flex w-fit items-center gap-2 rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] py-1.5 pl-4 pr-1.5 font-semibold text-[#c3d3c7] transition duration-300 hover:border-[#b7f56a] hover:text-[#b7f56a]"
+            className="group font-primary inline-flex w-fit items-center gap-2 rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] py-1.5 pl-4 pr-1.5 font-semibold text-[#c3d3c7] transition duration-300 hover:border-[#b7f56a] hover:text-[#b7f56a]"
           >
             Back to top
+
             <span className="grid h-7 w-7 place-items-center rounded-full bg-[rgba(255,255,255,0.08)] transition duration-300 group-hover:bg-[#b7f56a] group-hover:text-[#0f3626]">
               <ArrowUp size={14} />
             </span>
@@ -162,13 +162,13 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Watermark (cropped, fades out at the bottom edge) */}
+      {/* FOVE watermark */}
       <div
-        aria-hidden
+        aria-hidden="true"
         className="pointer-events-none relative mx-auto mt-2 h-[clamp(56px,8vw,128px)] w-full max-w-[1240px] select-none overflow-hidden"
       >
         <div
-          className={`${sans.className} text-center font-extrabold leading-[0.8] tracking-[-0.06em]`}
+          className="font-heading text-center font-extrabold leading-[0.8] tracking-[-0.06em]"
           style={{
             fontSize: "clamp(5rem, 16vw, 14rem)",
             color: "transparent",

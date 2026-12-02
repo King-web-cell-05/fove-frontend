@@ -1,7 +1,7 @@
+
 "use client";
 
 import { motion } from "framer-motion";
-import { Instrument_Serif, Manrope } from "next/font/google";
 import {
   Map,
   Camera,
@@ -11,18 +11,6 @@ import {
   BrainCircuit,
   ArrowUpRight,
 } from "lucide-react";
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const sans = Manrope({
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -97,11 +85,11 @@ export default function Features() {
   return (
     <section
       id="features"
-      className={`${sans.className} relative scroll-mt-20 overflow-hidden bg-white py-20 md:py-28`}
+      className="relative scroll-mt-20 overflow-hidden bg-white py-20 md:py-28"
     >
       {/* Background accents */}
       <div
-        aria-hidden
+        aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           backgroundImage:
@@ -113,7 +101,9 @@ export default function Features() {
             "radial-gradient(ellipse 70% 50% at 50% 0%, #000 30%, transparent 100%)",
         }}
       />
+
       <div className="pointer-events-none absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-[#e3f1dd] opacity-70 blur-[120px]" />
+
       <div className="pointer-events-none absolute -left-40 bottom-0 h-[380px] w-[380px] rounded-full bg-[#eaf5e5] opacity-80 blur-[120px]" />
 
       <div className="relative mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-10">
@@ -125,29 +115,26 @@ export default function Features() {
           transition={{ duration: 0.7, ease }}
           className="mx-auto max-w-[680px] text-center"
         >
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#d8e5d4] bg-white/80 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#41664b] shadow-[0_1px_2px_rgba(20,50,30,0.05)]">
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#d8e5d4] bg-white/80 px-4 py-1.5 font-heading text-[11px] font-bold uppercase tracking-[0.16em] text-[#41664b] shadow-[0_1px_2px_rgba(20,50,30,0.05)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#70b64a]" />
             What FOVE offers
           </span>
 
-          <h2 className="mt-6 text-[clamp(2rem,4.4vw,3.6rem)] font-semibold leading-[1.06] tracking-[-0.035em] text-[#0f1f18]">
+          <h2 className="mt-6 font-heading text-[clamp(2rem,4.4vw,3.6rem)] font-bold leading-[1.06] tracking-[-0.045em] text-[#0f1f18]">
             Everything starts with
             <br />
-            <span
-              className={`${serif.className} bg-gradient-to-r from-[#174c35] via-[#2f7a4a] to-[#6db44c] bg-clip-text pr-1 font-normal italic tracking-[-0.01em] text-transparent`}
-              style={{ fontSize: "1.12em" }}
-            >
+            <span className="bg-gradient-to-r from-[#174c35] via-[#2f7a4a] to-[#6db44c] bg-clip-text pr-1 font-heading font-semibold italic tracking-[-0.025em] text-transparent">
               better information.
             </span>
           </h2>
 
-          <p className="mx-auto mt-6 max-w-[560px] text-[16px] leading-[1.75] text-[#5d6e63]">
+          <p className="mx-auto mt-6 max-w-[560px] font-primary text-[16px] leading-[1.75] text-[#5d6e63]">
             FOVE brings road reporting, location intelligence and structured
             road condition monitoring together in one platform.
           </p>
         </motion.div>
 
-        {/* Grid */}
+        {/* Feature grid */}
         <div className="mt-16 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((feature, index) => {
             const Icon = feature.icon;
@@ -159,7 +146,11 @@ export default function Features() {
                 initial={{ opacity: 0, y: 26 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
-                transition={{ duration: 0.65, delay: index * 0.07, ease }}
+                transition={{
+                  duration: 0.65,
+                  delay: index * 0.07,
+                  ease,
+                }}
                 className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#e3ebe1] bg-[#fbfcfa] p-7 shadow-[0_1px_2px_rgba(20,50,30,0.04)] transition duration-300 hover:-translate-y-1.5 hover:border-[#c9dcc4] hover:bg-white hover:shadow-[0_30px_50px_-28px_rgba(25,61,37,0.3)]"
               >
                 {/* Hover glow */}
@@ -171,26 +162,24 @@ export default function Features() {
                     <Icon size={22} strokeWidth={1.9} />
                   </div>
 
-                  <span
-                    className={`${serif.className} text-[2.6rem] leading-none text-[#dbe8d6] transition-colors duration-300 group-hover:text-[#b9d6b0]`}
-                  >
+                  <span className="font-data text-[1.9rem] font-bold leading-none text-[#dbe8d6] transition-colors duration-300 group-hover:text-[#b9d6b0]">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                 </div>
 
                 {/* Body */}
-                <h3 className="relative mt-8 text-[18px] font-bold tracking-tight text-[#14301f]">
+                <h3 className="relative mt-8 font-heading text-[18px] font-bold tracking-[-0.025em] text-[#14301f]">
                   {feature.title}
                 </h3>
 
-                <p className="relative mt-3 flex-1 text-[14px] leading-[1.75] text-[#6b7b70]">
+                <p className="relative mt-3 flex-1 font-primary text-[14px] leading-[1.75] text-[#6b7b70]">
                   {feature.description}
                 </p>
 
                 {/* Footer */}
                 <div className="relative mt-6 flex items-center justify-between border-t border-[#e7ede6] pt-4">
                   <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.12em] ${tag.pill}`}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-heading text-[9.5px] font-extrabold uppercase tracking-[0.12em] ${tag.pill}`}
                   >
                     <span className={`h-1.5 w-1.5 rounded-full ${tag.dot}`} />
                     {feature.tag}
@@ -204,7 +193,7 @@ export default function Features() {
                   </span>
                 </div>
 
-                {/* Bottom accent line */}
+                {/* Bottom accent */}
                 <span className="absolute bottom-0 left-0 h-[2px] w-0 bg-gradient-to-r from-[#174c35] to-[#7cc05a] transition-all duration-500 group-hover:w-full" />
               </motion.article>
             );
