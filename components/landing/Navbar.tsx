@@ -227,7 +227,7 @@ export default function Navbar() {
 
           <Link
             href="/register"
-            className="group inline-flex items-center gap-2 rounded-xl bg-[#174c35] px-5 py-3 text-[13px] font-semibold tracking-wide text-white shadow-[0_12px_26px_-10px_rgba(23,76,53,0.65),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d]"
+            className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#174c35] px-7 py-4 font-heading text-sm font-bold tracking-[-0.015em] !text-white shadow-[0_14px_30px_-10px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d]"
           >
             Get started
             <ArrowUpRight

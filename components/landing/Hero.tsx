@@ -287,16 +287,16 @@ export default function Hero() {
             className="mt-10 flex flex-col gap-3 sm:flex-row"
           >
             <Link
-              href="/register"
-              className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#174c35] px-7 py-4 font-heading text-sm font-bold tracking-[-0.015em] text-white shadow-[0_14px_30px_-10px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d]"
-            >
-              Get started free
+  href="/register"
+  className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#174c35] px-7 py-4 font-heading text-sm font-bold tracking-[-0.015em] !text-white shadow-[0_14px_30px_-10px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d]"
+>
+  Get started free
 
-              <ArrowRight
-                size={17}
-                className="transition-transform duration-300 group-hover:translate-x-1"
-              />
-            </Link>
+  <ArrowRight
+    size={17}
+    className="text-white transition-transform duration-300 group-hover:translate-x-1"
+  />
+</Link>
 
             <a
               href="#how-it-works"
@@ -499,45 +499,8 @@ export default function Hero() {
             </div>
           </div>
 
-          {/* Floating notification */}
-          <motion.div
-            {...float(7, 6, 0.4)}
-            className="absolute -top-5 right-6 hidden items-center gap-2.5 rounded-2xl border border-white bg-white/95 px-3.5 py-2.5 shadow-xl ring-1 ring-[#e5ebe5] backdrop-blur md:flex"
-          >
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#fdecea] text-[#dc5d4d]">
-              <Activity size={16} />
-            </span>
 
-            <div>
-              <p className="font-heading text-[11px] font-bold tracking-[-0.02em] text-[#1a3023]">
-                New hazard reported
-              </p>
-
-              <p className="font-primary text-[10px] text-[#829087]">
-                Just now
-              </p>
-            </div>
-          </motion.div>
-
-          {/* Floating trust card */}
-          <motion.div
-            {...float(-7, 5)}
-            className="absolute -bottom-12 right-8 hidden items-center gap-3 rounded-2xl border border-white bg-white/95 p-3.5 shadow-xl ring-1 ring-[#e5ebe5] backdrop-blur sm:flex"
-          >
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#eef7e9] text-[#4e9449]">
-              <ShieldCheck size={21} />
-            </span>
-
-            <div>
-              <p className="font-heading text-xs font-bold tracking-[-0.025em] text-[#1a3023]">
-                Built for safer roads
-              </p>
-
-              <p className="mt-0.5 font-primary text-[10px] text-[#829087]">
-                Insight begins with awareness
-              </p>
-            </div>
-          </motion.div>
+       
         </motion.div>
       </div>
     </section>
