@@ -2,14 +2,7 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ArrowLeft,
-  Route,
-  MapPin,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft, Route } from "lucide-react";
 import { sans, serif } from "@/lib/fonts";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -23,11 +16,74 @@ type Props = {
   footer: React.ReactNode;
 };
 
-const points = [
-  "Submit hazards with photos and GPS location",
-  "Track the status of every report you send",
-  "Reports are checked by human reviewers",
+const roads = [
+  { d: "M-40 760 C 160 640, 320 760, 480 620 S 720 520, 860 560", w: 46 },
+  { d: "M120 -40 C 180 220, 90 420, 200 640 S 260 900, 240 1040", w: 30 },
+  { d: "M620 -40 C 580 200, 700 380, 600 560 S 520 860, 600 1040", w: 30 },
+  { d: "M-40 260 C 200 300, 420 200, 860 300", w: 24 },
 ];
+
+function BackdropMap() {
+  return (
+    <svg
+      viewBox="0 0 800 1000"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 h-full w-full"
+      aria-hidden
+    >
+      <g fill="none" strokeLinecap="round">
+        {roads.map((r) => (
+          <path key={r.d} d={r.d} stroke="rgba(183,245,106,0.07)" strokeWidth={r.w} />
+        ))}
+        {roads.map((r) => (
+          <path
+            key={`c-${r.d}`}
+            d={r.d}
+            stroke="rgba(183,245,106,0.22)"
+            strokeWidth="1.5"
+            strokeDasharray="6 12"
+          />
+        ))}
+      </g>
+    </svg>
+  );
+}
+
+function Pin({
+  left,
+  top,
+  color,
+  delay,
+}: {
+  left: string;
+  top: string;
+  color: string;
+  delay: number;
+}) {
+  return (
+    <span
+      className="absolute -translate-x-1/2 -translate-y-1/2"
+      style={{ left, top }}
+      aria-hidden
+    >
+      <motion.span
+        className="relative block"
+        initial={{ opacity: 0, scale: 0 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ delay, type: "spring", stiffness: 260, damping: 16 }}
+      >
+        <span
+          className="absolute -inset-3 animate-ping rounded-full opacity-30"
+          style={{ backgroundColor: color }}
+        />
+        <span
+          className="relative block h-3.5 w-3.5 rounded-full border-2 border-[rgba(255,255,255,0.9)]"
+          style={{ backgroundColor: color, boxShadow: `0 0 24px ${color}` }}
+        />
+      </motion.span>
+    </span>
+  );
+}
 
 export default function AuthShell({
   eyebrow,
@@ -39,16 +95,99 @@ export default function AuthShell({
 }: Props) {
   return (
     <main
-      className={`${sans.className} grid min-h-screen bg-[#f6f8f5] lg:grid-cols-2`}
+      className={`${sans.className} grid min-h-screen bg-[#f6f8f5] lg:grid-cols-[1.08fr_1fr]`}
     >
-      {/* FORM SIDE */}
-      <section className="relative flex flex-col overflow-hidden px-5 py-7 sm:px-10 lg:px-16">
-        <div className="pointer-events-none absolute -left-40 -top-40 h-[420px] w-[420px] rounded-full bg-[#dcefd6] opacity-60 blur-[110px]" />
+      {/* BRAND SIDE (left) */}
+      <aside className="relative hidden overflow-hidden bg-[#0a2a1d] lg:order-1 lg:block">
+        <div className="sticky top-0 h-screen overflow-hidden">
+          {/* Backgrounds */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0f3a28] via-[#0b2e20] to-[#08231a]" />
+
+          <BackdropMap />
+
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-60"
+            style={{
+              backgroundImage:
+                "radial-gradient(rgba(183,245,106,0.14) 1px, transparent 1px)",
+              backgroundSize: "26px 26px",
+              maskImage:
+                "radial-gradient(ellipse 75% 75% at 50% 45%, #000 10%, transparent 100%)",
+              WebkitMaskImage:
+                "radial-gradient(ellipse 75% 75% at 50% 45%, #000 10%, transparent 100%)",
+            }}
+          />
+
+          <div className="pointer-events-none absolute -left-28 -top-32 h-[420px] w-[420px] rounded-full bg-[rgba(183,245,106,0.13)] blur-[110px]" />
+          <div className="pointer-events-none absolute -bottom-40 -right-24 h-[480px] w-[480px] rounded-full bg-[rgba(108,187,114,0.24)] blur-[130px]" />
+          <div className="pointer-events-none absolute inset-x-14 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(183,245,106,0.5)] to-transparent" />
+
+          {/* Hazard pins */}
+          <Pin left="86%" top="16%" color="#e59b43" delay={0.9} />
+          <Pin left="90%" top="56%" color="#dc5d4d" delay={1.1} />
+          <Pin left="78%" top="88%" color="#5c9c66" delay={1.3} />
+
+          {/* Content */}
+          <div className="relative flex h-full flex-col justify-between px-12 py-12 xl:px-20 xl:py-14">
+            {/* Top: logo */}
+            <Link href="/" className="group flex w-fit items-center gap-3">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-[#c6fb82] to-[#a6e65a] text-[#0f3626] shadow-[0_10px_24px_-8px_rgba(183,245,106,0.5),inset_0_1px_0_rgba(255,255,255,0.5)] transition duration-300 group-hover:-rotate-3 group-hover:scale-105">
+                <Route size={23} strokeWidth={2.3} />
+              </span>
+              <span className="leading-none">
+                <span className="block text-[22px] font-extrabold tracking-[-0.04em] text-white">
+                  FOVE<span className="text-[#b7f56a]">.</span>
+                </span>
+                <span
+                  className={`${serif.className} mt-1 block text-[14px] italic text-[#9db3a2]`}
+                >
+                  Road Sense
+                </span>
+              </span>
+            </Link>
+
+            {/* Middle: message */}
+            <motion.div
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2, ease }}
+            >
+              <h2 className="max-w-[540px] text-[clamp(2.4rem,4vw,4rem)] font-semibold leading-[1.03] tracking-[-0.045em] text-white">
+                Every report is a step toward{" "}
+                <span
+                  className={`${serif.className} pr-1 font-normal italic tracking-[-0.01em] text-[#b7f56a]`}
+                  style={{ fontSize: "1.12em" }}
+                >
+                  safer roads.
+                </span>
+              </h2>
+
+              <p className="mt-6 max-w-[440px] text-[16px] leading-[1.75] text-[#b4c6b8]">
+                Document road hazards with photos and location, then follow each
+                report from submission to verification.
+              </p>
+            </motion.div>
+
+            {/* Bottom: one quiet line */}
+            <p className="text-[12px] font-medium tracking-wide text-[#7f9686]">
+              Photo evidence <span className="mx-2 text-[#b7f56a]">·</span> GPS
+              location <span className="mx-2 text-[#b7f56a]">·</span> Human
+              verified
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      {/* FORM SIDE (right) */}
+      <section className="relative flex flex-col overflow-hidden px-5 py-7 sm:px-10 lg:order-2 lg:px-16">
+        <div className="pointer-events-none absolute -right-40 -top-40 h-[420px] w-[420px] rounded-full bg-[#dcefd6] opacity-60 blur-[110px]" />
 
         {/* Top bar */}
         <div className="relative flex items-center justify-between">
-          <Link href="/" className="group flex items-center gap-3">
-            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#1d5b40] to-[#123a28] text-[#b7f56a] shadow-[0_8px_18px_-6px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.18)] transition duration-300 group-hover:-rotate-3 group-hover:scale-105">
+          {/* Logo: mobile only (desktop logo lives on the brand panel) */}
+          <Link href="/" className="group flex items-center gap-3 lg:hidden">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#1d5b40] to-[#123a28] text-[#b7f56a] shadow-[0_8px_18px_-6px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.18)]">
               <Route size={22} strokeWidth={2.3} />
             </span>
             <span className="leading-none">
@@ -65,7 +204,7 @@ export default function AuthShell({
 
           <Link
             href="/"
-            className="group inline-flex items-center gap-2 text-[13px] font-semibold text-[#647268] transition hover:text-[#174c35]"
+            className="group ml-auto inline-flex items-center gap-2 text-[13px] font-semibold text-[#647268] transition hover:text-[#174c35]"
           >
             <ArrowLeft
               size={15}
@@ -108,100 +247,6 @@ export default function AuthShell({
           </div>
         </motion.div>
       </section>
-
-      {/* BRAND SIDE */}
-      <aside className="relative hidden overflow-hidden bg-[#0f3626] lg:block">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-60"
-          style={{
-            backgroundImage:
-              "radial-gradient(rgba(183,245,106,0.16) 1px, transparent 1px)",
-            backgroundSize: "26px 26px",
-            maskImage:
-              "radial-gradient(ellipse 80% 80% at 50% 50%, #000 15%, transparent 100%)",
-            WebkitMaskImage:
-              "radial-gradient(ellipse 80% 80% at 50% 50%, #000 15%, transparent 100%)",
-          }}
-        />
-        <div className="pointer-events-none absolute -left-24 -top-32 h-96 w-96 rounded-full bg-[rgba(183,245,106,0.12)] blur-[100px]" />
-        <div className="pointer-events-none absolute -bottom-40 -right-24 h-[460px] w-[460px] rounded-full bg-[rgba(108,187,114,0.22)] blur-[120px]" />
-        <div className="pointer-events-none absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-[rgba(183,245,106,0.45)] to-transparent" />
-
-        <div className="relative flex h-full flex-col justify-between px-14 py-16 xl:px-20">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#b7f56a]">
-            <ShieldCheck size={15} />
-            Road intelligence platform
-          </div>
-
-          <div>
-            <h2 className="max-w-[460px] text-[clamp(2rem,3.2vw,3rem)] font-semibold leading-[1.08] tracking-[-0.035em] text-white">
-              Every report is a step toward{" "}
-              <span
-                className={`${serif.className} pr-1 font-normal italic text-[#b7f56a]`}
-                style={{ fontSize: "1.1em" }}
-              >
-                safer roads.
-              </span>
-            </h2>
-
-            {/* Preview card */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.3, ease }}
-              className="mt-10 max-w-[420px] rounded-2xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.06)] p-5 shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)] backdrop-blur"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-[13px] font-bold text-white">Report received</p>
-                <span className="flex items-center gap-1.5 rounded-full bg-[rgba(229,155,67,0.18)] px-2.5 py-1 text-[10px] font-bold text-[#f0b868]">
-                  <Clock size={11} />
-                  Pending review
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-center gap-3 rounded-xl bg-[rgba(255,255,255,0.06)] p-3.5">
-                <span className="grid h-10 w-10 place-items-center rounded-lg bg-[rgba(220,93,77,0.2)] text-[#f08a7c]">
-                  <MapPin size={18} />
-                </span>
-                <div>
-                  <p className="text-[13px] font-semibold text-white">
-                    Pothole · Ikorodu Rd
-                  </p>
-                  <p className="mt-0.5 text-[11px] text-[#9db3a2]">
-                    Photo and GPS attached
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-3 flex items-center gap-2 text-[11px] font-medium text-[#b7f56a]">
-                <CheckCircle2 size={14} />
-                Next: reviewer verifies the report
-              </div>
-            </motion.div>
-
-            <ul className="mt-9 space-y-3.5">
-              {points.map((p) => (
-                <li
-                  key={p}
-                  className="flex items-center gap-3 text-[14px] text-[#c1d0c5]"
-                >
-                  <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[rgba(183,245,106,0.15)] text-[#b7f56a]">
-                    <CheckCircle2 size={13} />
-                  </span>
-                  {p}
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <p
-            className={`${serif.className} text-[1.35rem] italic text-[#9db3a2]`}
-          >
-            Smarter roads. Safer journeys.
-          </p>
-        </div>
-      </aside>
     </main>
   );
 }
