@@ -1,28 +1,34 @@
-
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, DM_Serif_Display } from "next/font/google";
+import {
+  Manrope,
+  Source_Sans_3,
+  Space_Mono,
+} from "next/font/google";
 import "./globals.css";
 
-const jakarta = Plus_Jakarta_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-manrope",
   display: "swap",
-  variable: "--font-jakarta",
 });
 
-const dmSerif = DM_Serif_Display({
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
+  variable: "--font-source-sans",
   display: "swap",
-  variable: "--font-dm-serif",
+});
+
+const spaceMono = Space_Mono({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-space-mono",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "FOVE Road Sense | Smarter Roads, Safer Journeys",
+  title: "FOVE Road Sense",
   description:
-    "FOVE Road Sense is a road intelligence platform designed to help communities report road hazards, monitor road conditions and support safer journeys.",
-  applicationName: "FOVE Road Sense",
+    "Smarter roads. Safer journeys. Report hazards and access actionable road intelligence.",
 };
 
 export default function RootLayout({
@@ -32,7 +38,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${jakarta.variable} ${dmSerif.variable}`}>
+      <body
+        className={`${manrope.variable} ${sourceSans.variable} ${spaceMono.variable}`}
+      >
         {children}
       </body>
     </html>
