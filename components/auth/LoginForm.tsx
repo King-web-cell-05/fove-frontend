@@ -7,6 +7,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock, Mail } from "luci
 import AuthShell from "./AuthShell";
 import FormField from "./FormField";
 import { EMAIL_RE, login } from "@/lib/auth";
+import { savePendingVerification } from "@/lib/pendingVerification";
 
 type Errors = { email?: string; password?: string };
 
@@ -53,6 +54,12 @@ export default function LoginForm() {
       rememberMe: remember,
     });
     setLoading(false);
+
+    if (!res.ok && res.code === "emailNotVerified") {
+      savePendingVerification({ email: email.trim(), emailSent: null });
+      router.push("/verify-email");
+      return;
+    }
 
     if (!res.ok) {
       setFormError(res.message);

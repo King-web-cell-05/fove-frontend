@@ -42,7 +42,12 @@ function VerifyEmailFields({ pending }: { pending: PendingVerification | null })
           tone: "error",
           text: "Your account was created, but we couldn't send the code. Request a new one below.",
         }
-      : null
+      : pending?.emailSent === null
+        ? {
+            tone: "error",
+            text: "Verify your email before signing in. If your code has expired, request a new one.",
+          }
+        : null
   );
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -111,7 +116,7 @@ function VerifyEmailFields({ pending }: { pending: PendingVerification | null })
       title="Check your"
       highlight="email."
       subtitle={
-        pending && !emailFailed ? (
+        pending?.emailSent ? (
           <>
             We sent a 6-digit code to{" "}
             <strong className="break-words font-semibold text-ink">{pending.email}</strong>.

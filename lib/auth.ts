@@ -22,10 +22,20 @@ export type RegisterResponse = {
   retryAfterSeconds: number;
 };
 
+export type CurrentUser = {
+  fullName: string;
+  email: string;
+  roles: string[];
+};
+
 export type AuthResult<T = unknown> =
   | { ok: true; data: T }
   | {
       ok: false;
+      /** HTTP status, or 0 when the server could not be reached */
+      status: number;
+      /** Machine-readable reason, such as "emailNotVerified" */
+      code?: string;
       message: string;
       fieldErrors?: Record<string, string>;
       retryAfterSeconds?: number;
@@ -34,6 +44,7 @@ export type AuthResult<T = unknown> =
 // Errors from the API use the standard "problem details" shape.
 // "detail" is written for users; "title" is only the HTTP status name.
 type ProblemBody = {
+  code?: string;
   detail?: string;
   errors?: unknown;
   retryAfterSeconds?: number;
@@ -62,13 +73,17 @@ function fallbackMessage(status: number): string {
   return "Something went wrong on our side. Please try again shortly.";
 }
 
-async function post<T>(path: string, body: unknown): Promise<AuthResult<T>> {
+async function request<T>(
+  method: "GET" | "POST",
+  path: string,
+  body?: unknown
+): Promise<AuthResult<T>> {
   try {
     const res = await fetch(`${API_URL}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
       credentials: "include",
-      body: JSON.stringify(body),
+      body: body ? JSON.stringify(body) : undefined,
     });
 
     let data: unknown = null;
@@ -85,6 +100,8 @@ async function post<T>(path: string, body: unknown): Promise<AuthResult<T>> {
 
     return {
       ok: false,
+      status: res.status,
+      code: problem.code,
       message: problem.detail ?? fallbackMessage(res.status),
       fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
       retryAfterSeconds: problem.retryAfterSeconds,
@@ -92,13 +109,21 @@ async function post<T>(path: string, body: unknown): Promise<AuthResult<T>> {
   } catch {
     return {
       ok: false,
+      status: 0,
       message:
         "We couldn't reach the server. Please check your connection and try again.",
     };
   }
 }
 
-export const login = (payload: LoginPayload) => post("/api/auth/login", payload);
+const post = <T>(path: string, body?: unknown) => request<T>("POST", path, body);
+
+export const login = (payload: LoginPayload) =>
+  post<CurrentUser>("/api/auth/login", payload);
+
+export const logout = () => post("/api/auth/logout");
+
+export const getCurrentUser = () => request<CurrentUser>("GET", "/api/auth/me");
 
 export const register = (payload: RegisterPayload) =>
   post<RegisterResponse>("/api/auth/register", payload);

@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from "react";
 
-// Carries the email from registration to the verification page. It stays in this
+// Carries the email from registration or sign-in to the verification page. It stays in this
 // browser tab, so the address never appears in the URL.
 const KEY = "fove.pendingVerification";
 
-export type PendingVerification = { email: string; emailSent: boolean };
+export type PendingVerification = {
+  email: string;
+  /** null when the user came from sign-in, so no code was sent just now */
+  emailSent: boolean | null;
+};
 
 export function savePendingVerification(value: PendingVerification) {
   sessionStorage.setItem(KEY, JSON.stringify(value));
