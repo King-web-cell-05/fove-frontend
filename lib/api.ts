@@ -40,6 +40,9 @@ function mapFieldErrors(errors: unknown): Record<string, string> {
 function fallbackMessage(status: number): string {
   if (status === 400) return "Please check the details you entered.";
   if (status === 401) return "Please sign in to continue.";
+  if (status === 403) {
+    return "Only admins can use this page. If you just became one, sign out and in again.";
+  }
   if (status === 429) return "Too many attempts. Please wait a moment and try again.";
   return "Something went wrong on our side. Please try again shortly.";
 }

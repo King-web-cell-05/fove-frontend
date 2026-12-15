@@ -1,0 +1,72 @@
+import { API_URL, request } from "./api";
+import type { CurrentUser } from "./auth";
+import type { Paged, ReportDetails, ReportStatus, ReportSummary, Severity } from "./reports";
+
+// This only decides what to show. The API checks the role on every request.
+export const isAdmin = (user: CurrentUser) => user.roles.includes("Admin");
+
+export const REVIEW_STAGES = ["Waiting", "Verified", "Resolved", "Rejected"] as const;
+export type ReviewStage = (typeof REVIEW_STAGES)[number];
+
+export type ReviewSummary = ReportSummary & { photoCount: number };
+
+export type ReviewCounts = {
+  waiting: number;
+  verified: number;
+  resolved: number;
+  rejected: number;
+};
+
+export type ReviewDetails = {
+  id: string;
+  categoryId: number;
+  category: string;
+  severity: Severity;
+  status: ReportStatus;
+  roadName: string | null;
+  latitude: number;
+  longitude: number;
+  createdAt: string;
+  /** What people sent. Corrections never change these. */
+  reports: {
+    id: string;
+    title: string;
+    description: string;
+    severity: Severity;
+    reporterName: string;
+    createdAt: string;
+    photos: ReportDetails["photos"];
+  }[];
+  statusHistory: { status: ReportStatus; changedBy: string; changedAt: string }[];
+  nextStatuses: ReportStatus[];
+};
+
+export type ReviewPayload = {
+  /** What the admin was looking at, so the API notices changes by someone else */
+  currentStatus: ReportStatus;
+  status: ReportStatus;
+  categoryId: number;
+  severity: Severity;
+};
+
+export const getReviewCounts = () =>
+  request<ReviewCounts>("GET", "/api/admin/hazards/counts");
+
+export const getReviewList = (stage: ReviewStage, page: number) =>
+  request<Paged<ReviewSummary>>(
+    "GET",
+    `/api/admin/hazards?stage=${stage}&page=${page}&pageSize=20`
+  );
+
+export const getReview = (id: string) =>
+  request<ReviewDetails>("GET", `/api/admin/hazards/${encodeURIComponent(id)}`);
+
+export const saveReview = (id: string, payload: ReviewPayload) =>
+  request<ReviewDetails>(
+    "POST",
+    `/api/admin/hazards/${encodeURIComponent(id)}/review`,
+    payload
+  );
+
+export const reviewPhotoUrl = (hazardId: string, photoId: string) =>
+  `${API_URL}/api/admin/hazards/${hazardId}/photos/${photoId}`;

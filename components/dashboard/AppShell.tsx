@@ -1,17 +1,20 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import Logo from "@/components/Logo";
-import { logout } from "@/lib/auth";
+import { isAdmin } from "@/lib/admin";
+import { getCurrentUser, logout } from "@/lib/auth";
 import { ErrorNotice } from "./Notices";
 
 const LINKS = [
   { href: "/map", label: "Map" },
   { href: "/dashboard", label: "Dashboard" },
 ];
+
+const ADMIN_LINK = { href: "/admin", label: "Admin" };
 
 type Props = {
   children: ReactNode;
@@ -24,6 +27,18 @@ export default function AppShell({ children, fullScreen }: Props) {
   const pathname = usePathname();
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
+
+  const [admin, setAdmin] = useState(false);
+
+  useEffect(() => {
+    let current = true;
+    getCurrentUser().then((res) => {
+      if (current) setAdmin(res.ok && isAdmin(res.data));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   async function onSignOut() {
     setSigningOut(true);
@@ -43,12 +58,14 @@ export default function AppShell({ children, fullScreen }: Props) {
       <header className="border-b border-line">
         <div className="wrap flex h-16 items-center justify-between gap-4 md:h-[72px]">
           <Logo compact />
-          <nav aria-label="Account" className="flex items-center gap-4 sm:gap-7">
-            {LINKS.map(({ href, label }) => (
+          <nav aria-label="Account" className="flex items-center gap-3 sm:gap-7">
+            {(admin ? [...LINKS, ADMIN_LINK] : LINKS).map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
-                aria-current={pathname === href ? "page" : undefined}
+                aria-current={
+                  pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined
+                }
                 className="whitespace-nowrap py-2 text-[14px] font-semibold text-body underline-offset-8 hover:text-brand aria-[current=page]:text-brand aria-[current=page]:underline"
               >
                 {label}
