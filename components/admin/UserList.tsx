@@ -5,7 +5,14 @@ import { Search } from "lucide-react";
 import AppShell from "@/components/dashboard/AppShell";
 import { ErrorNotice, Loading } from "@/components/dashboard/Notices";
 import { inputClass } from "@/components/reports/fields";
-import { getUserCounts, getUsers, type UserCounts, type UserFilter } from "@/lib/admin";
+import {
+  getUserCounts,
+  getUsers,
+  setSuspended,
+  type UserCounts,
+  type UserFilter,
+  type UserSummary,
+} from "@/lib/admin";
 import { formatDate } from "@/lib/reports";
 import { useLoad } from "@/lib/useLoad";
 import AdminNav from "./AdminNav";
@@ -116,33 +123,7 @@ function Users({ filter, search }: { filter: UserFilter; search: string }) {
     <>
       <ul className="mt-6 border-t border-line">
         {data.items.map((user) => (
-          <li
-            key={user.id}
-            className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-b border-line py-4"
-          >
-            <div className="min-w-0 flex-1 basis-[260px]">
-              <p className="break-words font-semibold">
-                {user.fullName}
-                {user.isAdmin && (
-                  <span className="ml-2 rounded-md bg-brand px-2 py-0.5 text-[12px] font-semibold text-white">
-                    Admin
-                  </span>
-                )}
-              </p>
-              <p className="mt-0.5 break-all text-[14px] text-body">{user.email}</p>
-              <p className="mt-0.5 text-[14px] text-muted">
-                Joined {formatDate(user.createdAt)} ·{" "}
-                {user.reportCount === 1 ? "1 report" : `${user.reportCount} reports`}
-              </p>
-            </div>
-            <div className="flex gap-5 text-[14px] font-semibold">
-              {user.isSuspended && <Badge dot="bg-danger" label="Suspended" />}
-              <Badge
-                dot={user.isVerified ? "bg-success" : "bg-warning"}
-                label={user.isVerified ? "Verified" : "Unverified"}
-              />
-            </div>
-          </li>
+          <UserRow key={user.id} user={user} onChanged={retry} />
         ))}
       </ul>
 
@@ -170,6 +151,121 @@ function Users({ filter, search }: { filter: UserFilter; search: string }) {
         </nav>
       )}
     </>
+  );
+}
+
+function UserRow({ user, onChanged }: { user: UserSummary; onChanged: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function save(suspended: boolean) {
+    setSaving(true);
+    setProblem(null);
+    const res = await setSuspended(user.id, suspended);
+    setSaving(false);
+
+    if (res.ok) {
+      setAsking(false);
+      onChanged();
+    } else {
+      setProblem(res.message);
+    }
+  }
+
+  const action = "min-h-10 text-[14px] font-semibold underline underline-offset-4";
+
+  return (
+    <li className="border-b border-line py-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+        <div className="min-w-0 flex-1 basis-[260px]">
+          <p className="break-words font-semibold">
+            {user.fullName}
+            {user.isAdmin && (
+              <span className="ml-2 rounded-md bg-brand px-2 py-0.5 text-[12px] font-semibold text-white">
+                Admin
+              </span>
+            )}
+          </p>
+          <p className="mt-0.5 break-all text-[14px] text-body">{user.email}</p>
+          <p className="mt-0.5 text-[14px] text-muted">
+            Joined {formatDate(user.createdAt)} ·{" "}
+            {user.reportCount === 1 ? "1 report" : `${user.reportCount} reports`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-5 text-[14px] font-semibold">
+          {user.isSuspended && <Badge dot="bg-danger" label="Suspended" />}
+          <Badge
+            dot={user.isVerified ? "bg-success" : "bg-warning"}
+            label={user.isVerified ? "Verified" : "Unverified"}
+          />
+          {user.isSuspended ? (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => save(false)}
+              aria-label={`Restore ${user.fullName}`}
+              className={`${action} text-brand`}
+            >
+              {saving ? "Restoring…" : "Restore"}
+            </button>
+          ) : (
+            !user.isAdmin &&
+            !asking && (
+              <button
+                type="button"
+                onClick={() => setAsking(true)}
+                aria-label={`Suspend ${user.fullName}`}
+                className={`${action} text-[#b23d2e]`}
+              >
+                Suspend
+              </button>
+            )
+          )}
+        </div>
+      </div>
+
+      {asking && (
+        <div
+          role="group"
+          aria-label={`Suspend ${user.fullName}?`}
+          className="mt-4 rounded-xl border border-line bg-white p-4"
+        >
+          <p className="break-words font-semibold">Suspend {user.fullName}?</p>
+          <p className="mt-1 text-[14px] text-body">
+            They are signed out within a minute and can&apos;t sign in until you restore
+            them. Their reports stay.
+          </p>
+          <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              autoFocus
+              disabled={saving}
+              onClick={() => {
+                setAsking(false);
+                setProblem(null);
+              }}
+              className="btn btn-secondary min-h-10 px-4"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => save(true)}
+              className="btn min-h-10 border-[#b23d2e] bg-[#b23d2e] px-4 text-white hover:bg-[#963226]"
+            >
+              {saving ? "Suspending…" : "Suspend"}
+            </button>
+          </div>
+        </div>
+      )}
+      {problem && (
+        <p role="alert" className="mt-3 text-[14px] font-medium text-[#b23d2e]">
+          {problem}
+        </p>
+      )}
+    </li>
   );
 }
 

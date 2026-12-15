@@ -75,6 +75,9 @@ export function getUsers(filter: UserFilter, search: string, page: number) {
   return request<Paged<UserSummary>>("GET", `/api/admin/users?${query}`);
 }
 
+export const setSuspended = (id: string, suspended: boolean) =>
+  request("POST", `/api/admin/users/${encodeURIComponent(id)}/suspension`, { suspended });
+
 export const getReviewCounts = () =>
   request<ReviewCounts>("GET", "/api/admin/hazards/counts");
 
