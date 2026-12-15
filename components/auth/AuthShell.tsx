@@ -10,7 +10,7 @@ const ease = [0.22, 1, 0.36, 1] as const;
 type Props = {
   title: string;
   highlight: string;
-  subtitle: string;
+  subtitle: React.ReactNode;
   children: React.ReactNode;
   footer: React.ReactNode;
 };

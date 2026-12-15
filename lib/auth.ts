@@ -1,4 +1,6 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5282";
+
+export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type LoginPayload = {
   email: string;
@@ -10,14 +12,32 @@ export type RegisterPayload = {
   fullName: string;
   email: string;
   password: string;
+  confirmPassword: string;
+  acceptTerms: boolean;
 };
 
-export type AuthResult =
-  | { ok: true; data: unknown }
-  | { ok: false; message: string; fieldErrors?: Record<string, string> };
+export type RegisterResponse = {
+  email: string;
+  emailSent: boolean;
+  retryAfterSeconds: number;
+};
 
-// The parts of an API response body this module reads
-type ApiBody = { message?: string; title?: string; errors?: unknown };
+export type AuthResult<T = unknown> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      message: string;
+      fieldErrors?: Record<string, string>;
+      retryAfterSeconds?: number;
+    };
+
+// Errors from the API use the standard "problem details" shape.
+// "detail" is written for users; "title" is only the HTTP status name.
+type ProblemBody = {
+  detail?: string;
+  errors?: unknown;
+  retryAfterSeconds?: number;
+};
 
 // ASP.NET validation errors look like { errors: { Email: ["..."] } }.
 // Convert keys to camelCase so they match our form fields.
@@ -34,7 +54,15 @@ function mapFieldErrors(errors: unknown): Record<string, string> {
   return out;
 }
 
-async function post(path: string, body: unknown): Promise<AuthResult> {
+function fallbackMessage(status: number): string {
+  if (status === 400) return "Please check the details you entered.";
+  if (status === 401) return "Incorrect email or password.";
+  if (status === 409) return "An account with this email already exists.";
+  if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  return "Something went wrong on our side. Please try again shortly.";
+}
+
+async function post<T>(path: string, body: unknown): Promise<AuthResult<T>> {
   try {
     const res = await fetch(`${API_URL}${path}`, {
       method: "POST",
@@ -43,34 +71,24 @@ async function post(path: string, body: unknown): Promise<AuthResult> {
       body: JSON.stringify(body),
     });
 
-    let data: ApiBody | null = null;
+    let data: unknown = null;
     try {
       data = await res.json();
     } catch {
       /* empty or non-JSON response */
     }
 
-    if (!res.ok) {
-      const fieldErrors = mapFieldErrors(data?.errors);
+    if (res.ok) return { ok: true, data: data as T };
 
-      let message: string =
-        data?.message ??
-        data?.title ??
-        "Something went wrong. Please try again.";
+    const problem = (data ?? {}) as ProblemBody;
+    const fieldErrors = mapFieldErrors(problem.errors);
 
-      if (res.status === 401) message = data?.message ?? "Incorrect email or password.";
-      else if (res.status === 409) message = data?.message ?? "An account with this email already exists.";
-      else if (res.status === 400 && !data?.message) message = "Please check the details you entered.";
-      else if (res.status >= 500) message = "Something went wrong on our side. Please try again shortly.";
-
-      return {
-        ok: false,
-        message,
-        fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
-      };
-    }
-
-    return { ok: true, data };
+    return {
+      ok: false,
+      message: problem.detail ?? fallbackMessage(res.status),
+      fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
+      retryAfterSeconds: problem.retryAfterSeconds,
+    };
   } catch {
     return {
       ok: false,
@@ -81,4 +99,12 @@ async function post(path: string, body: unknown): Promise<AuthResult> {
 }
 
 export const login = (payload: LoginPayload) => post("/api/auth/login", payload);
-export const register = (payload: RegisterPayload) => post("/api/auth/register", payload);
+
+export const register = (payload: RegisterPayload) =>
+  post<RegisterResponse>("/api/auth/register", payload);
+
+export const verifyEmail = (payload: { email: string; code: string }) =>
+  post("/api/auth/verify-email", payload);
+
+export const resendVerification = (payload: { email: string }) =>
+  post<{ retryAfterSeconds: number }>("/api/auth/resend-verification", payload);

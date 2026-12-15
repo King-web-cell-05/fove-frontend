@@ -6,11 +6,9 @@ import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
 import AuthShell from "./AuthShell";
 import FormField from "./FormField";
-import { login } from "@/lib/auth";
+import { EMAIL_RE, login } from "@/lib/auth";
 
 type Errors = { email?: string; password?: string };
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // The query string does not change while this page is open
 const noSubscribe = () => () => {};
@@ -25,10 +23,10 @@ export default function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Show a success banner after sign up (/login?registered=true)
-  const justRegistered = useSyncExternalStore(
+  // Show a success banner after email verification (/login?verified=true)
+  const justVerified = useSyncExternalStore(
     noSubscribe,
-    () => new URLSearchParams(window.location.search).has("registered"),
+    () => new URLSearchParams(window.location.search).has("verified"),
     () => false
   );
 
@@ -82,13 +80,13 @@ export default function LoginForm() {
         </>
       }
     >
-      {justRegistered && (
+      {justVerified && (
         <div
           role="status"
           className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#cfe5c9] bg-[#eaf5e6] px-4 py-3 text-[13px] font-medium text-[#2f6d3b]"
         >
           <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
-          Account created. Sign in to continue.
+          Email verified. Sign in to continue.
         </div>
       )}
 

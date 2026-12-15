@@ -14,7 +14,8 @@ import {
 } from "lucide-react";
 import AuthShell from "./AuthShell";
 import FormField from "./FormField";
-import { register } from "@/lib/auth";
+import { EMAIL_RE, register } from "@/lib/auth";
+import { savePendingVerification } from "@/lib/pendingVerification";
 
 type Errors = {
   fullName?: string;
@@ -24,8 +25,7 @@ type Errors = {
   terms?: string;
 };
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
+// These four rules match the password settings in the API (Program.cs)
 function strength(pw: string) {
   const score = [
     pw.length >= 8,
@@ -64,8 +64,8 @@ export default function RegisterForm() {
 
     if (!password) e.password = "Create a password.";
     else if (password.length < 8) e.password = "Use at least 8 characters.";
-    else if (!/[A-Za-z]/.test(password) || !/\d/.test(password))
-      e.password = "Include at least one letter and one number.";
+    else if (strength(password).score < 4)
+      e.password = "Include an uppercase letter, a lowercase letter, a number and a symbol.";
 
     if (!confirmPassword) e.confirmPassword = "Confirm your password.";
     else if (confirmPassword !== password)
@@ -89,6 +89,8 @@ export default function RegisterForm() {
       fullName: fullName.trim(),
       email: email.trim(),
       password,
+      confirmPassword,
+      acceptTerms: terms,
     });
     setLoading(false);
 
@@ -98,7 +100,11 @@ export default function RegisterForm() {
       return;
     }
 
-    router.push("/login?registered=true");
+    savePendingVerification({
+      email: res.data.email,
+      emailSent: res.data.emailSent,
+    });
+    router.push("/verify-email");
   }
 
   const s = strength(password);
@@ -168,7 +174,7 @@ export default function RegisterForm() {
             name="password"
             type="password"
             label="Password"
-            placeholder="At least 8 characters"
+            placeholder="8+ characters, mixed case, number, symbol"
             autoComplete="new-password"
             icon={<Lock size={17} />}
             value={password}
