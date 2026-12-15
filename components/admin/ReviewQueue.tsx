@@ -16,6 +16,7 @@ import {
 import { SEVERITY_PIN } from "@/lib/map";
 import { formatDate } from "@/lib/reports";
 import { useLoad } from "@/lib/useLoad";
+import AdminNav from "./AdminNav";
 
 const STAGES: Record<ReviewStage, { label: string; count: keyof ReviewCounts; empty: string }> = {
   Waiting: {
@@ -34,6 +35,7 @@ export default function ReviewQueue() {
 
   return (
     <AppShell>
+      <AdminNav />
       <h1 className="text-[clamp(1.9rem,3.6vw,2.7rem)]">Review hazards</h1>
       <p className="mt-3 max-w-[620px] text-body">
         Check what people reported. Drivers see a hazard as verified only after you

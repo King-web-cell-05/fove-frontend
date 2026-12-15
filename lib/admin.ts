@@ -49,6 +49,32 @@ export type ReviewPayload = {
   severity: Severity;
 };
 
+export type UserFilter = "all" | "verified" | "unverified";
+
+export type UserSummary = {
+  id: string;
+  fullName: string;
+  email: string;
+  /** Entered the code sent to their email */
+  isVerified: boolean;
+  isSuspended: boolean;
+  isAdmin: boolean;
+  reportCount: number;
+  createdAt: string;
+};
+
+export type UserCounts = { total: number; verified: number; unverified: number };
+
+export const getUserCounts = () =>
+  request<UserCounts>("GET", "/api/admin/users/counts");
+
+export function getUsers(filter: UserFilter, search: string, page: number) {
+  const query = new URLSearchParams({ page: String(page), pageSize: "20" });
+  if (filter !== "all") query.set("verified", String(filter === "verified"));
+  if (search) query.set("search", search);
+  return request<Paged<UserSummary>>("GET", `/api/admin/users?${query}`);
+}
+
 export const getReviewCounts = () =>
   request<ReviewCounts>("GET", "/api/admin/hazards/counts");
 
