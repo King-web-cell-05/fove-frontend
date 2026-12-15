@@ -54,6 +54,12 @@ function coordinateError(text: string, min: number, max: number) {
   if (value < min || value > max) return "Choose a location in Nigeria.";
 }
 
+/** The map opens this page as /reports/new#6.524400,3.379200 */
+function startingPoint() {
+  const match = /^#(-?\d+\.\d+),(-?\d+\.\d+)$/.exec(window.location.hash);
+  return { latitude: match?.[1] ?? "", longitude: match?.[2] ?? "" };
+}
+
 export default function ReportForm() {
   const { data: categories, error, retry } = useLoad(loadForm);
 
@@ -88,8 +94,10 @@ function Form({ categories }: { categories: Category[] }) {
   const [categoryId, setCategoryId] = useState("");
   const [severity, setSeverity] = useState<Severity | null>(null);
   const [description, setDescription] = useState("");
-  const [latitude, setLatitude] = useState("");
-  const [longitude, setLongitude] = useState("");
+  // Safe to read here: this form only appears in the browser, after loading
+  const [start] = useState(startingPoint);
+  const [latitude, setLatitude] = useState(start.latitude);
+  const [longitude, setLongitude] = useState(start.longitude);
   const [roadName, setRoadName] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<{ status: number; message: string } | null>(null);

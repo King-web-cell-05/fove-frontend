@@ -23,7 +23,7 @@ type Props = {
 
 const NIGERIA: [number, number] = [9.08, 8.68];
 
-const pin = divIcon({
+export const pin = divIcon({
   className: "",
   iconSize: [34, 44],
   iconAnchor: [17, 43],

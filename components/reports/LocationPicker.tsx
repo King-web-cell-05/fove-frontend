@@ -4,6 +4,7 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Loader2, LocateFixed } from "lucide-react";
 import { Loading } from "@/components/dashboard/Notices";
+import { findMe } from "@/lib/location";
 import { FieldError, inputClass, labelClass } from "./fields";
 import type { Position } from "./HazardMap";
 
@@ -42,34 +43,22 @@ export default function LocationPicker({
   const pick = (next: Position) =>
     onChange(next.latitude.toFixed(6), next.longitude.toFixed(6));
 
-  function locate() {
-    if (!navigator.geolocation) {
-      setMessage(`This browser can't share your location. ${OTHER_WAYS}`);
+  async function locate() {
+    setLocating(true);
+    setMessage(null);
+    const found = await findMe();
+    setLocating(false);
+
+    if (!found.ok) {
+      setMessage(`${found.message} ${OTHER_WAYS}`);
       return;
     }
 
-    setLocating(true);
-    setMessage(null);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        const found = { latitude: coords.latitude, longitude: coords.longitude };
-        const metres = Math.max(1, Math.round(coords.accuracy));
-        setLocating(false);
-        setFocus(found);
-        pick(found);
-        setMessage(
-          `Found you to within about ${metres.toLocaleString("en-NG")} m. Drag the pin if the hazard is somewhere else.`
-        );
-      },
-      (error) => {
-        setLocating(false);
-        setMessage(
-          error.code === error.PERMISSION_DENIED
-            ? `Location access is off. ${OTHER_WAYS}`
-            : `We couldn't find your location. ${OTHER_WAYS}`
-        );
-      },
-      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 30_000 }
+    const metres = Math.max(1, Math.round(found.accuracy));
+    setFocus(found.position);
+    pick(found.position);
+    setMessage(
+      `Found you to within about ${metres.toLocaleString("en-NG")} m. Drag the pin if the hazard is somewhere else.`
     );
   }
 

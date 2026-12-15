@@ -67,7 +67,7 @@ export default function LoginForm() {
       return;
     }
 
-    router.push("/dashboard");
+    router.push("/map");
   }
 
   return (

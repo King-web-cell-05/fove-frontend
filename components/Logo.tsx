@@ -5,11 +5,13 @@ import { Route } from "lucide-react";
 type Props = {
   /** "dark" is for dark backgrounds */
   tone?: "light" | "dark";
+  /** Shows only "FOVE" on phones, where the header is tight */
+  compact?: boolean;
   className?: string;
   onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
 };
 
-export default function Logo({ tone = "light", className = "", onClick }: Props) {
+export default function Logo({ tone = "light", compact, className = "", onClick }: Props) {
   const dark = tone === "dark";
 
   return (
@@ -33,7 +35,7 @@ export default function Logo({ tone = "light", className = "", onClick }: Props)
       >
         FOVE
         <span
-          className={`ml-1.5 font-medium ${dark ? "text-[#a9bcae]" : "text-muted"}`}
+          className={`ml-1.5 font-medium ${compact ? "hidden sm:inline" : ""} ${dark ? "text-[#a9bcae]" : "text-muted"}`}
         >
           Road Sense
         </span>

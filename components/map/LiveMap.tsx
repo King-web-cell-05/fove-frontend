@@ -1,0 +1,229 @@
+"use client";
+
+import "leaflet/dist/leaflet.css";
+import { useEffect, useMemo } from "react";
+import { divIcon, type DivIcon, type LeafletKeyboardEvent, type Map as LeafletMap } from "leaflet";
+import {
+  CircleMarker,
+  MapContainer,
+  Marker,
+  TileLayer,
+  useMap,
+  useMapEvents,
+  ZoomControl,
+} from "react-leaflet";
+import Supercluster from "supercluster";
+import { pin, type Position } from "@/components/reports/HazardMap";
+import { SEVERITY_PIN, STAGE_LABELS, type MapHazard, type MapView } from "@/lib/map";
+
+const NIGERIA: [[number, number], [number, number]] = [
+  [4.2, 2.7],
+  [13.9, 14.7],
+];
+
+type Props = {
+  hazards: MapHazard[];
+  view: MapView | null;
+  selectedId: string | null;
+  /** The spot the open panel is about. It is kept clear of the panel. */
+  selected: Position | null;
+  /** A spot the user tapped that is not a hazard */
+  place: Position | null;
+  /** Where the user is. A new object moves the map there. */
+  me: Position | null;
+  onView: (view: MapView) => void;
+  onSelect: (hazard: MapHazard) => void;
+  onPlace: (position: Position) => void;
+};
+
+function readView(map: LeafletMap): MapView {
+  const bounds = map.getBounds();
+  return {
+    south: Math.max(-90, bounds.getSouth()),
+    west: Math.max(-180, bounds.getWest()),
+    north: Math.min(90, bounds.getNorth()),
+    east: Math.min(180, bounds.getEast()),
+    zoom: map.getZoom(),
+  };
+}
+
+/** Moves the map if the details panel would cover the selected spot. */
+function keepClear(map: LeafletMap, { latitude, longitude }: Position) {
+  const { x: width, y: height } = map.getSize();
+  const { x, y } = map.latLngToContainerPoint([latitude, longitude]);
+
+  if (width < 640) {
+    // Phones: the panel covers the lower 62%, the buttons the top 110 pixels
+    if (y < 130 || y > height * 0.36) map.panBy([0, y - height * 0.3]);
+  } else if (x > width - 400) {
+    map.panBy([x - (width - 460), 0]);
+  }
+}
+
+function MapEvents({
+  me,
+  selected,
+  onView,
+  onPlace,
+}: Pick<Props, "me" | "selected" | "onView" | "onPlace">) {
+  const map = useMap();
+  useMapEvents({
+    moveend: () => onView(readView(map)),
+    click: ({ latlng }) =>
+      onPlace({ latitude: latlng.lat, longitude: latlng.lng }),
+  });
+
+  useEffect(() => {
+    onView(readView(map));
+  }, [map, onView]);
+
+  useEffect(() => {
+    if (me) map.setView([me.latitude, me.longitude], 14, { animate: false });
+  }, [map, me]);
+
+  useEffect(() => {
+    if (selected) keepClear(map, selected);
+  }, [map, selected]);
+
+  return null;
+}
+
+// Filled means verified, a coloured ring means not verified yet
+function hazardIcon({ severity, stage }: MapHazard, selected: boolean): DivIcon {
+  const { color, size } = SEVERITY_PIN[severity];
+  const background = stage === "Reported" ? "#fff" : color;
+  const opacity = stage === "Resolved" ? 0.55 : 1;
+  const halo = selected ? "0 0 0 4px #b7f56a, " : "";
+  return divIcon({
+    className: "",
+    iconSize: [size, size],
+    html: `<span style="display:block;width:100%;height:100%;border-radius:50%;background:${background};border:${Math.round(size / 4)}px solid ${color};opacity:${opacity};box-shadow:${halo}0 0 0 ${selected ? 6 : 2}px ${selected ? "#0b2a1d" : "#fff"}, 0 2px 6px rgb(11 42 29 / 45%)"></span>`,
+  });
+}
+
+function groupIcon(count: number): DivIcon {
+  const size = count < 10 ? 38 : count < 100 ? 44 : 52;
+  return divIcon({
+    className: "",
+    iconSize: [size, size],
+    html: `<span style="display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:#174c35;border:3px solid #fff;color:#fff;font:700 14px var(--font-jakarta),sans-serif;box-shadow:0 2px 8px rgb(11 42 29 / 40%)">${count}</span>`,
+  });
+}
+
+/** Leaflet pins can be focused, but do not react to Enter by themselves. */
+const onPress = (action: () => void) => ({
+  click: action,
+  keydown: ({ originalEvent }: LeafletKeyboardEvent) => {
+    if (originalEvent.key === "Enter") action();
+  },
+});
+
+function Pins({
+  hazards,
+  view,
+  selectedId,
+  onSelect,
+}: Pick<Props, "hazards" | "selectedId" | "onSelect"> & { view: MapView }) {
+  const map = useMap();
+
+  const groups = useMemo(
+    () =>
+      new Supercluster<MapHazard>({ radius: 50, maxZoom: 16 }).load(
+        hazards.map((hazard) => ({
+          type: "Feature",
+          properties: hazard,
+          geometry: {
+            type: "Point",
+            coordinates: [hazard.longitude, hazard.latitude],
+          },
+        }))
+      ),
+    [hazards]
+  );
+
+  return groups
+    .getClusters([view.west, view.south, view.east, view.north], view.zoom)
+    .map(({ geometry, properties }) => {
+      const [longitude, latitude] = geometry.coordinates;
+
+      if ("cluster" in properties) {
+        const { cluster_id, point_count } = properties;
+        return (
+          <Marker
+            key={`group-${cluster_id}`}
+            position={[latitude, longitude]}
+            icon={groupIcon(point_count)}
+            title={`${point_count} hazards. Zoom in`}
+            eventHandlers={onPress(() =>
+              map.setView(
+                [latitude, longitude],
+                Math.min(18, groups.getClusterExpansionZoom(cluster_id))
+              )
+            )}
+          />
+        );
+      }
+
+      const selected = properties.id === selectedId;
+      return (
+        <Marker
+          key={properties.id}
+          position={[latitude, longitude]}
+          icon={hazardIcon(properties, selected)}
+          zIndexOffset={selected ? 1000 : 0}
+          title={`${properties.category}, ${properties.severity} severity. ${STAGE_LABELS[properties.stage]}`}
+          eventHandlers={onPress(() => onSelect(properties))}
+        />
+      );
+    });
+}
+
+// Load this with next/dynamic and ssr: false. Leaflet needs a browser.
+export default function LiveMap({
+  hazards,
+  view,
+  selectedId,
+  selected,
+  place,
+  me,
+  onView,
+  onSelect,
+  onPlace,
+}: Props) {
+  return (
+    <MapContainer
+      bounds={NIGERIA}
+      minZoom={3}
+      zoomControl={false}
+      className="isolate h-full w-full"
+    >
+      <TileLayer
+        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        maxZoom={19}
+      />
+      <ZoomControl position="bottomright" />
+      <MapEvents me={me} selected={selected} onView={onView} onPlace={onPlace} />
+
+      {view && (
+        <Pins hazards={hazards} view={view} selectedId={selectedId} onSelect={onSelect} />
+      )}
+      {me && (
+        <CircleMarker
+          center={[me.latitude, me.longitude]}
+          radius={8}
+          interactive={false}
+          pathOptions={{ color: "#fff", weight: 3, fillColor: "#2563c9", fillOpacity: 1 }}
+        />
+      )}
+      {place && (
+        <Marker
+          position={[place.latitude, place.longitude]}
+          icon={pin}
+          interactive={false}
+          keyboard={false}
+        />
+      )}
+    </MapContainer>
+  );
+}
