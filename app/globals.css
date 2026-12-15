@@ -1,406 +1,185 @@
-
 @import "tailwindcss";
 
 /* ========================================
-   FOVE ROAD SENSE — GLOBAL DESIGN SYSTEM
-   Premium Infrastructure Technology
+   FOVE ROAD SENSE: DESIGN TOKENS
+   Each token is also a Tailwind utility,
+   e.g. --color-brand gives bg-brand / text-brand.
 ======================================== */
 
-:root {
-  /* Brand colors */
-  --background: #f7f9f6;
-  --foreground: #14231b;
+@theme {
+  /* Brand */
+  --color-brand: #174c35;
+  --color-deep: #103a29;
+  --color-night: #0b2a1d;
+  --color-lime: #b7f56a;
 
-  --primary: #174c35;
-  --primary-dark: #103a29;
-  --primary-light: #eaf3e8;
+  /* Surfaces and lines */
+  --color-canvas: #f7f9f6;
+  --color-mist: #edf2eb;
+  --color-line: #dce4da;
 
-  --accent: #b7f56a;
-  --accent-dark: #82c94a;
+  /* Text */
+  --color-ink: #14231b;
+  --color-body: #4f5f55;
+  --color-muted: #66756b;
 
-  /* Neutral colors */
-  --muted: #66756b;
-  --muted-light: #829087;
+  /* Status */
+  --color-danger: #dc5d4d;
+  --color-warning: #e59b43;
+  --color-success: #5c9c66;
+}
 
-  --surface: #ffffff;
-  --surface-secondary: #f5f8f4;
-
-  --border: #e5ebe5;
-  --border-strong: #d6e1d6;
-
-  /* Status colors */
-  --danger: #dc5d4d;
-  --warning: #e59b43;
-  --success: #5c9c66;
-
-  /* Typography */
-  --font-primary: var(--font-source-sans), sans-serif;
-  --font-heading: var(--font-manrope), sans-serif;
-  --font-data: var(--font-space-mono), monospace;
-
-  /* Shadows */
-  --shadow-soft: 0 4px 20px rgba(20, 55, 35, 0.05);
-  --shadow-card: 0 12px 35px rgba(20, 55, 35, 0.07);
-  --shadow-premium: 0 25px 60px rgba(20, 55, 35, 0.12);
-
-  /* Layout */
-  --container-width: 1180px;
-  --section-spacing: 100px;
-
-  /* Typography scale */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-dm-serif), ui-serif, Georgia, serif;
 }
 
 /* ========================================
-   RESET & BASE STYLES
+   BASE
+   Keep element styles inside this layer.
+   Unlayered rules would override Tailwind
+   utilities used in the components.
 ======================================== */
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 80px;
+  }
 
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 90px;
-}
+  body {
+    min-height: 100vh;
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-primary);
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: optimizeLegibility;
-}
+  h1,
+  h2,
+  h3 {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    word-spacing: 0.06em;
+    line-height: 1.08;
+    text-wrap: balance;
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
+  h3 {
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+  }
 
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
+  p {
+    text-wrap: pretty;
+  }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
 
-button {
-  cursor: pointer;
-}
+  button {
+    cursor: pointer;
+  }
 
-img,
-svg {
-  display: block;
-  max-width: 100%;
-}
+  ::selection {
+    background: var(--color-lime);
+    color: var(--color-ink);
+  }
 
-::selection {
-  background: var(--accent);
-  color: var(--foreground);
+  :focus-visible {
+    outline: 2px solid var(--color-success);
+    outline-offset: 3px;
+  }
 }
 
 /* ========================================
-   TYPOGRAPHY SYSTEM
+   SHARED PATTERNS
 ======================================== */
 
-/* Premium architectural headings */
+@layer components {
+  .wrap {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: 20px;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  margin-top: 0;
-  color: var(--foreground);
-  font-family: var(--font-heading);
-  font-weight: 750;
-  letter-spacing: -0.055em;
-  line-height: 1.12;
-  text-wrap: balance;
-}
+  /* DM Serif Display, used only for the emphasised words in a headline */
+  .accent-serif {
+    font-family: var(--font-dm-serif), ui-serif, Georgia, serif;
+    font-size: 1.06em;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.015em;
+  }
 
-h1 {
-  letter-spacing: -0.065em;
-}
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 24px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease;
+  }
 
-h2 {
-  letter-spacing: -0.05em;
-}
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
 
-h3,
-h4,
-h5,
-h6 {
-  letter-spacing: -0.035em;
-}
+  .btn-primary {
+    background: var(--color-brand);
+    color: #fff;
+  }
 
-p {
-  margin-top: 0;
-  text-wrap: pretty;
-}
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-night);
+  }
 
-/* Font utility classes */
+  .btn-secondary {
+    border-color: #c9d5c7;
+    color: var(--color-brand);
+  }
 
-.font-primary {
-  font-family: var(--font-primary);
-}
+  .btn-secondary:hover {
+    border-color: var(--color-brand);
+  }
 
-.font-heading {
-  font-family: var(--font-heading);
-}
+  .btn-lime {
+    background: var(--color-lime);
+    color: var(--color-night);
+  }
 
-.font-data {
-  font-family: var(--font-data);
-}
+  .btn-lime:hover {
+    background: #caff86;
+  }
 
-/* Compatibility with existing components */
+  @media (min-width: 640px) {
+    .wrap {
+      padding-inline: 32px;
+    }
+  }
 
-.font-display {
-  font-family: var(--font-heading);
-  font-weight: 700;
-}
-
-/* Premium gradient typography */
-
-.gradient-text {
-  background: linear-gradient(
-    100deg,
-    #174c35 10%,
-    #397d4b 55%,
-    #82c94a 100%
-  );
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
-}
-
-/* Technical data styling */
-
-.data-label {
-  font-family: var(--font-data);
-  font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.data-value {
-  font-family: var(--font-data);
-  font-weight: 700;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ========================================
-   CONTAINER & SECTION LAYOUT
-======================================== */
-
-.container {
-  width: min(var(--container-width), calc(100% - 48px));
-  margin-inline: auto;
-}
-
-.section-padding {
-  padding-block: var(--section-spacing);
-}
-
-.section-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #246b48;
-  font-family: var(--font-heading);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-
-.section-label::before {
-  width: 22px;
-  height: 2px;
-  flex-shrink: 0;
-  background: var(--accent-dark);
-  content: "";
-}
-
-/* ========================================
-   BACKGROUND EFFECTS
-======================================== */
-
-.hero-grid {
-  background-image:
-    linear-gradient(
-      rgba(23, 76, 53, 0.035) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      rgba(23, 76, 53, 0.035) 1px,
-      transparent 1px
-    );
-  background-size: 42px 42px;
-}
-
-.map-grid {
-  background-color: #e5eddf;
-  background-image:
-    linear-gradient(
-      30deg,
-      transparent 46%,
-      #d0ddc9 47%,
-      #d0ddc9 49%,
-      transparent 50%
-    ),
-    linear-gradient(
-      120deg,
-      transparent 45%,
-      #d5e0d0 46%,
-      #d5e0d0 48%,
-      transparent 49%
-    );
-  background-size: 130px 130px, 170px 170px;
-}
-
-/* ========================================
-   MAP COMPONENTS
-======================================== */
-
-.map-road {
-  position: absolute;
-  height: 13px;
-  border: 3px solid #fff;
-  border-radius: 99px;
-  background: #c4d1be;
-  box-shadow: 0 1px 4px rgba(30, 50, 35, 0.08);
-}
-
-.map-road.major {
-  height: 19px;
-  background: #f9fbf7;
-}
-
-.map-pin {
-  position: absolute;
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border: 4px solid white;
-  border-radius: 50%;
-  background: var(--warning);
-  color: #fff;
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.18);
-}
-
-.map-pin.high {
-  background: var(--danger);
-}
-
-.map-pin.low {
-  background: var(--success);
-}
-
-/* ========================================
-   CARDS & INTERACTIVE ELEMENTS
-======================================== */
-
-.feature-card {
-  transition:
-    transform 220ms ease,
-    border-color 220ms ease,
-    box-shadow 220ms ease;
-}
-
-.feature-card:hover {
-  transform: translateY(-6px);
-  border-color: #b7d8b9;
-  box-shadow: var(--shadow-premium);
-}
-
-/* ========================================
-   BUTTONS
-======================================== */
-
-button,
-[role="button"] {
-  font-family: var(--font-heading);
-  font-weight: 650;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-/* ========================================
-   FORM ELEMENTS
-======================================== */
-
-input,
-textarea,
-select {
-  color: var(--foreground);
-  font-family: var(--font-primary);
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #9aa69d;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-}
-
-/* ========================================
-   SCROLLBAR
-======================================== */
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f0f4ee;
-}
-
-::-webkit-scrollbar-thumb {
-  border: 2px solid #f0f4ee;
-  border-radius: 20px;
-  background: #b8cbb6;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #174c35;
-}
-
-/* ========================================
-   ACCESSIBILITY
-======================================== */
-
-:focus-visible {
-  outline: 2px solid var(--accent-dark);
-  outline-offset: 3px;
+  @media (min-width: 1024px) {
+    .wrap {
+      padding-inline: 40px;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -411,37 +190,5 @@ select:focus {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-  }
-}
-
-/* ========================================
-   RESPONSIVE DESIGN
-======================================== */
-
-@media (max-width: 768px) {
-  :root {
-    --section-spacing: 72px;
-  }
-
-  .container {
-    width: min(100% - 32px, var(--container-width));
-  }
-
-  h1 {
-    letter-spacing: -0.055em;
-  }
-}
-
-@media (max-width: 480px) {
-  body {
-    font-size: 15px;
-  }
-
-  .section-label {
-    font-size: 11px;
-  }
-
-  .section-padding {
-    padding-block: 60px;
   }
 }

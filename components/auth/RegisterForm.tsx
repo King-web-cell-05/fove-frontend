@@ -105,7 +105,6 @@ export default function RegisterForm() {
 
   return (
     <AuthShell
-      eyebrow="Join FOVE"
       title="Create your"
       highlight="account."
       subtitle="Report road hazards, add photo evidence and follow every report from submission to verification."
@@ -255,7 +254,7 @@ export default function RegisterForm() {
         <button
           type="submit"
           disabled={loading}
-          className="group inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#174c35] px-7 py-4 text-sm font-semibold tracking-wide text-white shadow-[0_14px_30px_-10px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn btn-primary group w-full"
         >
           {loading ? (
             <>

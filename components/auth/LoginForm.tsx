@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock, Mail } from "lucide-react";
@@ -12,6 +12,9 @@ type Errors = { email?: string; password?: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// The query string does not change while this page is open
+const noSubscribe = () => () => {};
+
 export default function LoginForm() {
   const router = useRouter();
 
@@ -21,13 +24,13 @@ export default function LoginForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [justRegistered, setJustRegistered] = useState(false);
 
   // Show a success banner after sign up (/login?registered=true)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("registered")) setJustRegistered(true);
-  }, []);
+  const justRegistered = useSyncExternalStore(
+    noSubscribe,
+    () => new URLSearchParams(window.location.search).has("registered"),
+    () => false
+  );
 
   function validate(): Errors {
     const e: Errors = {};
@@ -64,7 +67,6 @@ export default function LoginForm() {
 
   return (
     <AuthShell
-      eyebrow="Welcome back"
       title="Sign in to"
       highlight="FOVE."
       subtitle="Access your reports, track their status and see what's happening on the road network."
@@ -154,7 +156,7 @@ export default function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="group inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#174c35] px-7 py-4 text-sm font-semibold tracking-wide text-white shadow-[0_14px_30px_-10px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-70"
+          className="btn btn-primary group w-full"
         >
           {loading ? (
             <>

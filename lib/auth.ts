@@ -16,6 +16,9 @@ export type AuthResult =
   | { ok: true; data: unknown }
   | { ok: false; message: string; fieldErrors?: Record<string, string> };
 
+// The parts of an API response body this module reads
+type ApiBody = { message?: string; title?: string; errors?: unknown };
+
 // ASP.NET validation errors look like { errors: { Email: ["..."] } }.
 // Convert keys to camelCase so they match our form fields.
 function mapFieldErrors(errors: unknown): Record<string, string> {
@@ -40,7 +43,7 @@ async function post(path: string, body: unknown): Promise<AuthResult> {
       body: JSON.stringify(body),
     });
 
-    let data: any = null;
+    let data: ApiBody | null = null;
     try {
       data = await res.json();
     } catch {

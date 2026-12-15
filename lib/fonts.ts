@@ -1,9 +1,9 @@
-
 import { Plus_Jakarta_Sans, DM_Serif_Display } from "next/font/google";
 
+// Loaded once in app/layout.tsx. Components use the font-sans and font-serif
+// utilities, which read these variables through app/globals.css.
 export const sans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
   variable: "--font-jakarta",
 });

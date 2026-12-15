@@ -51,12 +51,12 @@ export default function FormField({
           aria-invalid={!!error}
           aria-describedby={error ? `${id}-error` : undefined}
           onChange={(e) => onValueChange(e.target.value)}
-          className={`w-full rounded-xl border bg-white py-[var(--field-py,0.75rem)] pl-11 text-[14px] text-[#0f1f18] outline-none transition duration-200 placeholder:text-[#a3b0a6] ${
+          className={`w-full rounded-[10px] border bg-white py-[var(--field-py,0.75rem)] pl-11 text-[14px] text-[#0f1f18] outline-none transition duration-200 placeholder:text-[#87958b] ${
             isPassword ? "pr-12" : "pr-4"
           } ${
             error
               ? "border-[#e8a39a] focus:border-[#dc5d4d] focus:ring-4 focus:ring-[rgba(220,93,77,0.12)]"
-              : "border-[#dbe5d8] hover:border-[#c3d4bf] focus:border-[#2f7a4a] focus:ring-4 focus:ring-[rgba(47,122,74,0.12)]"
+              : "border-[#c9d5c7] hover:border-[#a9bba7] focus:border-brand focus:ring-4 focus:ring-[rgba(47,122,74,0.12)]"
           }`}
         />
 

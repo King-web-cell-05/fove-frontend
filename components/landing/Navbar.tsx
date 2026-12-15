@@ -3,20 +3,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Instrument_Serif, Manrope } from "next/font/google";
-import { ArrowUpRight, Menu, X, Route } from "lucide-react";
-
-const serif = Instrument_Serif({
-  subsets: ["latin"],
-  weight: "400",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const sans = Manrope({
-  subsets: ["latin"],
-  display: "swap",
-});
+import { Menu, X } from "lucide-react";
+import Logo from "@/components/Logo";
 
 const navLinks = [
   { label: "Home", href: "#home" },
@@ -27,7 +15,11 @@ const navLinks = [
 const ease = [0.22, 1, 0.36, 1] as const;
 
 // Height of the sticky header, used as the scroll stop offset
-const HEADER_OFFSET = 72;
+const HEADER_OFFSET = 64;
+
+const setScrollLock = (locked: boolean) => {
+  document.body.style.overflow = locked ? "hidden" : "";
+};
 
 const scrollBehavior = (): ScrollBehavior =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -99,12 +91,11 @@ export default function Navbar() {
       window.removeEventListener("resize", sync);
       if (lockTimer.current) clearTimeout(lockTimer.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Lock body scroll while mobile menu is open + Escape + close on desktop resize
   useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
+    setScrollLock(menuOpen);
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
@@ -116,7 +107,7 @@ export default function Navbar() {
     window.addEventListener("keydown", onKey);
     window.addEventListener("resize", onResize);
     return () => {
-      document.body.style.overflow = "";
+      setScrollLock(false);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", onResize);
     };
@@ -136,7 +127,7 @@ export default function Navbar() {
 
     setActive(href);
     setMenuOpen(false);
-    document.body.style.overflow = ""; // release immediately so scrolling works on mobile
+    setScrollLock(false); // release immediately so scrolling works on mobile
 
     holdLock(900);
     window.scrollTo({ top: Math.max(top, 0), behavior: scrollBehavior() });
@@ -149,7 +140,7 @@ export default function Navbar() {
 
     if (window.location.pathname === "/") {
       e.preventDefault();
-      document.body.style.overflow = "";
+      setScrollLock(false);
       setActive("#home");
       holdLock(900);
       window.scrollTo({ top: 0, behavior: scrollBehavior() });
@@ -159,58 +150,40 @@ export default function Navbar() {
 
   return (
     <header
-      className={`${sans.className} sticky top-0 z-50 transition-all duration-300 ${
+      className={`sticky top-0 z-50 border-b transition-colors duration-200 ${
         scrolled || menuOpen
-          ? "border-b border-[#e3eae2] bg-white/95 shadow-[0_8px_30px_-18px_rgba(25,61,37,0.25)] backdrop-blur-xl"
-          : "border-b border-transparent bg-[#f6f8f5]"
+          ? "border-line bg-canvas/95 backdrop-blur-md"
+          : "border-transparent bg-canvas"
       }`}
     >
       <nav
-        className={`mx-auto flex w-full max-w-[1240px] items-center justify-between px-5 transition-all duration-300 sm:px-8 lg:px-10 ${
-          scrolled ? "h-[68px]" : "h-[80px]"
-        }`}
+        aria-label="Main"
+        className="wrap flex h-16 items-center justify-between md:h-[72px]"
       >
-        {/* Logo */}
-        <Link href="/" className="group flex items-center gap-3" onClick={onLogoClick}>
-          <span className="relative grid h-10 w-10 place-items-center rounded-xl bg-gradient-to-br from-[#1d5b40] to-[#123a28] text-[#b7f56a] shadow-[0_8px_18px_-6px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.18)] transition duration-300 group-hover:scale-105 group-hover:-rotate-3">
-            <Route size={22} strokeWidth={2.3} />
-          </span>
-
-          <span className="leading-none">
-            <span className="block text-[21px] font-extrabold tracking-[-0.04em] text-[#0f1f18]">
-              FOVE<span className="text-[#5b9b47]">.</span>
-            </span>
-            <span
-              className={`${serif.className} mt-1 block text-[13px] italic tracking-[0.02em] text-[#6b7d71]`}
-            >
-              Road Sense
-            </span>
-          </span>
-        </Link>
+        <Logo onClick={onLogoClick} />
 
         {/* Desktop links */}
-        <div className="hidden items-center gap-1 rounded-full border border-[#e3eae2] bg-white/70 p-1 shadow-[0_1px_2px_rgba(20,50,30,0.04)] backdrop-blur md:flex">
+        <div className="hidden items-center gap-8 md:flex">
           {navLinks.map((link) => {
             const isActive = active === link.href;
             return (
               <a
                 key={link.label}
                 href={link.href}
+                aria-current={isActive ? "location" : undefined}
                 onClick={(e) => goTo(e, link.href)}
-                className={`relative rounded-full px-4 py-2 text-[13px] font-semibold transition-colors duration-200 ${
-                  isActive
-                    ? "text-[#174c35]"
-                    : "text-[#647268] hover:text-[#174c35]"
+                className={`relative py-2 text-[14px] font-medium transition-colors ${
+                  isActive ? "text-ink" : "text-muted hover:text-ink"
                 }`}
               >
+                {link.label}
                 {isActive && (
                   <motion.span
-                    layoutId="nav-pill"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 -z-10 rounded-full bg-[#eaf4e5]"
+                    layoutId="nav-underline"
+                    transition={{ duration: 0.3, ease }}
+                    className="absolute inset-x-0 bottom-0.5 h-0.5 rounded-full bg-brand"
                   />
                 )}
-                <span className="relative">{link.label}</span>
               </a>
             );
           })}
@@ -220,20 +193,12 @@ export default function Navbar() {
         <div className="hidden items-center gap-6 md:flex">
           <Link
             href="/login"
-            className="text-[13px] font-bold text-[#174c35] transition hover:text-[#5b9b47]"
+            className="py-2 text-[14px] font-medium text-ink transition-colors hover:text-brand"
           >
             Log in
           </Link>
-
-          <Link
-            href="/register"
-            className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#174c35] px-7 py-4 font-heading text-sm font-bold tracking-[-0.015em] !text-white shadow-[0_14px_30px_-10px_rgba(23,76,53,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#12402d]"
-          >
+          <Link href="/register" className="btn btn-primary min-h-10 px-[18px]">
             Get started
-            <ArrowUpRight
-              size={16}
-              className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-            />
           </Link>
         </div>
 
@@ -243,20 +208,9 @@ export default function Navbar() {
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((v) => !v)}
-          className="grid h-11 w-11 place-items-center rounded-xl border border-[#dfe8dc] bg-white/80 text-[#174c35] shadow-sm backdrop-blur transition active:scale-95 md:hidden"
+          className="-mr-2.5 grid h-11 w-11 place-items-center text-ink md:hidden"
         >
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={menuOpen ? "x" : "menu"}
-              initial={{ rotate: -90, opacity: 0 }}
-              animate={{ rotate: 0, opacity: 1 }}
-              exit={{ rotate: 90, opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className="grid place-items-center"
-            >
-              {menuOpen ? <X size={21} /> : <Menu size={21} />}
-            </motion.span>
-          </AnimatePresence>
+          {menuOpen ? <X size={22} /> : <Menu size={22} />}
         </button>
       </nav>
 
@@ -267,57 +221,39 @@ export default function Navbar() {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.35, ease }}
-            className="overflow-hidden border-t border-[#e3eae2] bg-white/95 backdrop-blur-xl md:hidden"
+            transition={{ duration: 0.28, ease }}
+            className="overflow-hidden border-t border-line md:hidden"
           >
-            <div className="mx-auto flex w-full max-w-[1240px] flex-col px-5 pb-6 pt-3 sm:px-8">
-              {navLinks.map((link, i) => {
-                const isActive = active === link.href;
-                return (
-                  <motion.a
-                    key={link.label}
-                    href={link.href}
-                    onClick={(e) => goTo(e, link.href)}
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.05 + i * 0.05, duration: 0.35, ease }}
-                    className={`flex items-center justify-between border-b border-[#eef2ed] py-4 text-[15px] font-semibold transition-colors ${
-                      isActive ? "text-[#174c35]" : "text-[#405348]"
-                    }`}
-                  >
-                    {link.label}
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full transition ${
-                        isActive ? "bg-[#5b9b47]" : "bg-transparent"
-                      }`}
-                    />
-                  </motion.a>
-                );
-              })}
+            <div className="wrap flex flex-col pb-6 pt-2">
+              {navLinks.map((link) => (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  onClick={(e) => goTo(e, link.href)}
+                  className={`border-b border-line py-4 text-[16px] font-medium ${
+                    active === link.href ? "text-ink" : "text-muted"
+                  }`}
+                >
+                  {link.label}
+                </a>
+              ))}
 
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.35, ease }}
-                className="mt-5 flex gap-3"
-              >
+              <div className="mt-6 grid grid-cols-2 gap-3">
                 <Link
                   href="/login"
                   onClick={() => setMenuOpen(false)}
-                  className="flex-1 rounded-xl border border-[#d6e1d6] bg-white py-3.5 text-center text-sm font-bold text-[#174c35]"
+                  className="btn btn-secondary"
                 >
                   Log in
                 </Link>
-
                 <Link
                   href="/register"
                   onClick={() => setMenuOpen(false)}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#174c35] py-3.5 text-sm font-semibold text-white shadow-[0_12px_26px_-10px_rgba(23,76,53,0.65)]"
+                  className="btn btn-primary"
                 >
                   Get started
-                  <ArrowUpRight size={15} />
                 </Link>
-              </motion.div>
+              </div>
             </div>
           </motion.div>
         )}
