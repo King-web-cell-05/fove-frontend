@@ -10,7 +10,7 @@ import { ErrorNotice } from "./Notices";
 
 const LINKS = [
   { href: "/map", label: "Map" },
-  { href: "/dashboard", label: "My reports" },
+  { href: "/dashboard", label: "Dashboard" },
 ];
 
 type Props = {

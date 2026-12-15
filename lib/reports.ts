@@ -75,6 +75,17 @@ export const getReports = (page: number, pageSize = 10) =>
     `/api/reports?page=${page}&pageSize=${pageSize}`
   );
 
+export type ReportCounts = {
+  total: number;
+  waiting: number;
+  verified: number;
+  resolved: number;
+  rejected: number;
+};
+
+export const getReportCounts = () =>
+  request<ReportCounts>("GET", "/api/reports/counts");
+
 export const getReport = (id: string) =>
   request<ReportDetails>("GET", `/api/reports/${encodeURIComponent(id)}`);
 

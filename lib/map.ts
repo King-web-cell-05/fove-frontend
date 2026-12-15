@@ -17,11 +17,9 @@ export type MapHazard = {
   ownReportId: string | null;
 };
 
-export type MapView = {
-  south: number;
-  west: number;
-  north: number;
-  east: number;
+export type Area = { south: number; west: number; north: number; east: number };
+
+export type MapView = Area & {
   /** Latitude, longitude */
   center: [number, number];
   zoom: number;
@@ -51,14 +49,14 @@ export const STAGE_LABELS: Record<Stage, string> = {
   Resolved: "Resolved",
 };
 
-export function getHazards(view: MapView, filters: MapFilters) {
+export function getHazards(area: Area, filters?: MapFilters) {
   const query = new URLSearchParams({
-    south: String(view.south),
-    west: String(view.west),
-    north: String(view.north),
-    east: String(view.east),
+    south: String(area.south),
+    west: String(area.west),
+    north: String(area.north),
+    east: String(area.east),
   });
-  for (const [name, value] of Object.entries(filters)) {
+  for (const [name, value] of Object.entries(filters ?? {})) {
     if (value) query.set(name, value);
   }
   return request<HazardPage>("GET", `/api/hazards?${query}`);
@@ -84,6 +82,22 @@ export type Weather = {
   windKmh: number;
   gustsKmh: number;
   visibilityKm: number | null;
+  humidity: number;
+  cloudCover: number;
+  windFromDegrees: number;
+  uvIndex: number | null;
+  driving: { level: "NoWarning" | "Care" | "Danger"; reasons: string[] };
+  days: {
+    date: string;
+    condition: Condition;
+    highC: number;
+    lowC: number;
+    rainMm: number;
+    rainChance: number | null;
+    gustsKmh: number;
+    sunrise: string;
+    sunset: string;
+  }[];
   hours: {
     time: string;
     condition: Condition;

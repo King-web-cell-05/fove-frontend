@@ -27,7 +27,7 @@ export default function ReportView({ id, justSubmitted, failedPhotos }: Props) {
         className="mb-6 flex w-fit items-center gap-2 text-[14px] font-semibold text-body hover:text-brand"
       >
         <ArrowLeft size={15} aria-hidden="true" />
-        My reports
+        Dashboard
       </Link>
 
       {error?.status === 404 && (

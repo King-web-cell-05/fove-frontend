@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { divIcon, type DivIcon, type LeafletKeyboardEvent, type Map as LeafletMap } from "leaflet";
 import {
   CircleMarker,
@@ -54,10 +54,10 @@ function keepClear(map: LeafletMap, { latitude, longitude }: Position) {
   const { x, y } = map.latLngToContainerPoint([latitude, longitude]);
 
   if (width < 640) {
-    // Phones: the panel covers the lower 62%, the buttons the top 110 pixels
-    if (y < 130 || y > height * 0.36) map.panBy([0, y - height * 0.3]);
-  } else if (x > width - 400) {
-    map.panBy([x - (width - 460), 0]);
+    // Phones: the panel covers the lower 62%, the buttons the top 180 pixels
+    if (y < 190 || y > height * 0.36) map.panBy([0, y - height * 0.32]);
+  } else if (x > width - 440) {
+    map.panBy([x - (width - 520), 0]);
   }
 }
 
@@ -68,15 +68,16 @@ function MapEvents({
   onPlace,
 }: Pick<Props, "goTo" | "selected" | "onView" | "onPlace">) {
   const map = useMap();
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useMapEvents({
-    moveend: () => onView(readView(map)),
+    // A swipe on a trackpad ends many times a second. Wait for the last one.
+    moveend: () => {
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => onView(readView(map)), 200);
+    },
     click: ({ latlng }) =>
       onPlace({ latitude: latlng.lat, longitude: latlng.lng }),
   });
-
-  useEffect(() => {
-    onView(readView(map));
-  }, [map, onView]);
 
   useEffect(() => {
     if (goTo) map.setView([goTo.latitude, goTo.longitude], 14, { animate: false });
@@ -85,6 +86,12 @@ function MapEvents({
   useEffect(() => {
     if (selected) keepClear(map, selected);
   }, [map, selected]);
+
+  // Last, so that it reports the position after the moves above
+  useEffect(() => {
+    onView(readView(map));
+    return () => clearTimeout(timer.current);
+  }, [map, onView]);
 
   return null;
 }

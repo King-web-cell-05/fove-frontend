@@ -87,7 +87,7 @@ function ReportPage({ onSent }: { onSent: () => void }) {
           className="inline-flex items-center gap-2 text-[14px] font-semibold text-body hover:text-brand"
         >
           <ArrowLeft size={15} aria-hidden="true" />
-          My reports
+          Dashboard
         </Link>
         <h1 className="mt-6 text-[clamp(2rem,4.4vw,3rem)]">
           Report a <span className="accent-serif text-brand">hazard.</span>

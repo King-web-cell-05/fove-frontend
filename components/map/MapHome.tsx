@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Loader2, LocateFixed, Plus } from "lucide-react";
@@ -16,9 +16,11 @@ import {
 } from "@/lib/map";
 import type { ApiResult } from "@/lib/api";
 import { findMe } from "@/lib/location";
+import { readHash, type Place } from "@/lib/places";
 import { useLoad } from "@/lib/useLoad";
 import FilterPanel from "./FilterPanel";
 import PlacePanel from "./PlacePanel";
+import PlaceSearch from "./PlaceSearch";
 
 const LiveMap = dynamic(() => import("./LiveMap"), {
   ssr: false,
@@ -29,7 +31,11 @@ const LiveMap = dynamic(() => import("./LiveMap"), {
   ),
 });
 
-type Selected = { position: Position; hazard?: MapHazard };
+type Selected = {
+  position: Position;
+  hazard?: MapHazard;
+  place?: { name: string; detail: string };
+};
 
 // Until the map has reported its area there is nothing to ask for
 const NOT_READY: ApiResult<HazardPage | null> = { ok: true, data: null };
@@ -58,6 +64,24 @@ export default function MapHome() {
     setView(next);
     setGoTo(null);
   }, []);
+
+  // Other pages open the map at a place with /map#6.524400,3.379200
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const position = readHash();
+      if (!position) return;
+      window.history.replaceState(null, "", window.location.pathname);
+      setGoTo(position);
+      setSelected({ position });
+    });
+    return () => clearTimeout(timer);
+  }, []);
+
+  function showPlace(place: Place) {
+    const position = { latitude: place.latitude, longitude: place.longitude };
+    setGoTo(position);
+    setSelected({ position, place });
+  }
 
   async function locate() {
     setLocating(true);
@@ -99,7 +123,8 @@ export default function MapHome() {
         onPlace={(position) => setSelected({ position })}
       />
 
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-4 sm:right-auto sm:top-4 sm:max-w-[400px] [&>*]:pointer-events-auto">
+      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[380px] [&>*]:pointer-events-auto">
+        <PlaceSearch onPick={showPlace} className="z-10 w-full" />
         <div className="flex flex-wrap items-start gap-2">
           <FilterPanel filters={filters} onChange={setFilters} />
           <button
@@ -165,6 +190,11 @@ export default function MapHome() {
           }
           position={selected.position}
           hazard={selected.hazard}
+          place={selected.place}
+          onHazard={(hazard) => {
+            setGoTo(hazard);
+            setSelected({ position: hazard, hazard });
+          }}
           onClose={() => setSelected(null)}
         />
       )}

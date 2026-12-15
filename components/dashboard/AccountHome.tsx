@@ -1,11 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Map, Plus } from "lucide-react";
+import PlaceSearch from "@/components/map/PlaceSearch";
 import ReportList from "@/components/reports/ReportList";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, type CurrentUser } from "@/lib/auth";
+import { toHash } from "@/lib/places";
+import { getReportCounts } from "@/lib/reports";
 import { useLoad } from "@/lib/useLoad";
 import AppShell from "./AppShell";
+import LatestHazards from "./LatestHazards";
+import NearYou from "./NearYou";
 import { ErrorNotice, Loading } from "./Notices";
 
 // The API decides who is signed in. This page only reacts to its answer.
@@ -19,24 +25,91 @@ export default function AccountHome() {
 
       {user && (
         <>
-          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-7">
-            <div className="min-w-0">
-              <h1 className="break-words text-[clamp(2rem,4.4vw,3.2rem)]">
-                Welcome, <span className="accent-serif text-brand">{user.fullName}.</span>
-              </h1>
-              <p className="mt-3 break-words text-[15px] text-muted">
-                {user.email} · {user.roles.join(", ")}
-              </p>
+          <Welcome user={user} />
+          <Counts />
+          <div className="mt-12 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+            <ReportList />
+            <div className="space-y-12">
+              <NearYou />
+              <LatestHazards />
             </div>
-            <Link href="/reports/new" className="btn btn-primary w-full sm:w-auto">
-              <Plus size={17} aria-hidden="true" />
-              Report a hazard
-            </Link>
           </div>
-
-          <ReportList />
         </>
       )}
     </AppShell>
+  );
+}
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  return hour < 17 ? "Good afternoon" : "Good evening";
+}
+
+function Welcome({ user }: { user: CurrentUser }) {
+  const router = useRouter();
+
+  return (
+    <section className="rounded-2xl bg-night px-5 py-8 text-white sm:px-9 sm:py-10">
+      <h1 className="break-words text-[clamp(1.9rem,4vw,2.9rem)]">
+        {greeting()},{" "}
+        <span className="accent-serif text-lime">{user.fullName.split(" ")[0]}.</span>
+      </h1>
+      <p className="mt-3 max-w-[520px] text-[16px] text-[#c3d2c7]">
+        Where are you going? Check the hazards and weather there before you leave.
+      </p>
+      <div className="mt-7 flex flex-col gap-3 lg:flex-row">
+        <PlaceSearch
+          onPick={(place) => router.push(`/map${toHash(place)}`)}
+          className="z-10 w-full lg:max-w-[460px]"
+        />
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <Link href="/map" className="btn btn-lime gap-2 px-3 sm:px-5">
+            <Map size={17} aria-hidden="true" />
+            Open map
+          </Link>
+          <Link
+            href="/reports/new"
+            className="btn gap-2 border-white/30 px-3 text-white hover:border-white sm:px-5"
+          >
+            <Plus size={17} className="shrink-0" aria-hidden="true" />
+            Report hazard
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Counts() {
+  const { data: counts, error, retry } = useLoad(getReportCounts);
+  if (error) {
+    return (
+      <div className="mt-8">
+        <ErrorNotice message={error.message} onRetry={retry} />
+      </div>
+    );
+  }
+
+  const items = [
+    ["Your reports", counts?.total],
+    ["Waiting for review", counts?.waiting],
+    ["Verified", counts?.verified],
+    ["Resolved", counts?.resolved],
+    // Most people never need this one
+    ...(counts?.rejected ? [["Not accepted", counts.rejected] as const] : []),
+  ] as const;
+
+  return (
+    <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 border-b border-line pb-8 sm:flex sm:justify-between">
+      {items.map(([label, value]) => (
+        <div key={label} className="flex flex-col-reverse">
+          <dt className="text-[14px] text-muted">{label}</dt>
+          <dd className="text-[34px] font-semibold leading-tight tracking-[-0.04em]">
+            {value ?? <span className="text-line">–</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
   );
 }
