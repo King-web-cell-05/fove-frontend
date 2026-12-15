@@ -102,7 +102,13 @@ export type Weather = {
     time: string;
     condition: Condition;
     temperatureC: number;
+    feelsLikeC: number;
     rainChance: number | null;
+    rainMm: number;
+    windKmh: number;
+    gustsKmh: number;
+    visibilityKm: number | null;
+    humidity: number;
   }[];
 };
 

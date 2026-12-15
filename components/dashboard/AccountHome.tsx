@@ -1,13 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Map, Plus } from "lucide-react";
-import PlaceSearch from "@/components/map/PlaceSearch";
+import { Map, Navigation, Plus } from "lucide-react";
+import TripFields from "@/components/map/TripFields";
 import ReportList from "@/components/reports/ReportList";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
-import { toHash } from "@/lib/places";
 import { getReportCounts } from "@/lib/reports";
+import { tripToHash, type TripEnds } from "@/lib/trips";
 import { useLoad } from "@/lib/useLoad";
 import AppShell from "./AppShell";
 import LatestHazards from "./LatestHazards";
@@ -48,6 +49,8 @@ function greeting() {
 
 function Welcome({ user }: { user: CurrentUser }) {
   const router = useRouter();
+  const [ends, setEnds] = useState<TripEnds>({ from: null, to: null, version: 0 });
+  const { from, to } = ends;
 
   return (
     <section className="rounded-2xl bg-night px-5 py-8 text-white sm:px-9 sm:py-10">
@@ -56,15 +59,29 @@ function Welcome({ user }: { user: CurrentUser }) {
         <span className="accent-serif text-lime">{user.fullName.split(" ")[0]}.</span>
       </h1>
       <p className="mt-3 max-w-[520px] text-[16px] text-[#c3d2c7]">
-        Where are you going? Check the hazards and weather there before you leave.
+        Plan your trip. See the time, roads, hazards and weather before you leave.
       </p>
-      <div className="mt-7 flex flex-col gap-3 lg:flex-row">
-        <PlaceSearch
-          onPick={(place) => router.push(`/map${toHash(place)}`)}
-          className="z-10 w-full lg:max-w-[460px]"
+      <div className="mt-7 max-w-[560px]">
+        <TripFields
+          ends={ends}
+          onChange={setEnds}
+          onPickStart={() => router.push(`/map${tripToHash(ends, true)}`)}
+          dark
         />
-        <div className="grid grid-cols-2 gap-3 sm:flex">
-          <Link href="/map" className="btn btn-lime gap-2 px-3 sm:px-5">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:flex">
+          <button
+            type="button"
+            disabled={!from || !to}
+            onClick={() => router.push(`/map${tripToHash(ends)}`)}
+            className="btn btn-lime col-span-2 gap-2 px-5"
+          >
+            <Navigation size={17} aria-hidden="true" />
+            Plan trip
+          </button>
+          <Link
+            href="/map"
+            className="btn gap-2 border-white/30 px-3 text-white hover:border-white sm:px-5"
+          >
             <Map size={17} aria-hidden="true" />
             Open map
           </Link>

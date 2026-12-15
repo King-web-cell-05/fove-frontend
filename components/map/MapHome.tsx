@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Loader2, LocateFixed, Plus } from "lucide-react";
+import { Loader2, LocateFixed, Navigation, Plus } from "lucide-react";
 import AppShell from "@/components/dashboard/AppShell";
 import { Loading } from "@/components/dashboard/Notices";
 import type { Position } from "@/components/reports/HazardMap";
@@ -16,11 +16,20 @@ import {
 } from "@/lib/map";
 import type { ApiResult } from "@/lib/api";
 import { findMe } from "@/lib/location";
-import { readHash, type Place } from "@/lib/places";
+import { getPlaceName, readHash, type Place } from "@/lib/places";
+import {
+  decodeShape,
+  MY_LOCATION,
+  readTripHash,
+  type Trip,
+  type TripEnds,
+  type TripPoint,
+} from "@/lib/trips";
 import { useLoad } from "@/lib/useLoad";
 import FilterPanel from "./FilterPanel";
 import PlacePanel from "./PlacePanel";
 import PlaceSearch from "./PlaceSearch";
+import TripPanel from "./TripPanel";
 
 const LiveMap = dynamic(() => import("./LiveMap"), {
   ssr: false,
@@ -48,8 +57,13 @@ export default function MapHome() {
     stage: "",
   });
   const [selected, setSelected] = useState<Selected | null>(null);
-  const [me, setMe] = useState<Position | null>(null);
+  const [me, setMe] = useState<(Position & { accuracy: number }) | null>(null);
   const [goTo, setGoTo] = useState<Position | null>(null);
+  /** Set while the trip planner is open */
+  const [ends, setEnds] = useState<TripEnds | null>(null);
+  /** The next press on the map sets the start of the trip */
+  const [picking, setPicking] = useState(false);
+  const [trip, setTrip] = useState<Trip | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationProblem, setLocationProblem] = useState<string | null>(null);
 
@@ -65,12 +79,25 @@ export default function MapHome() {
     setGoTo(null);
   }, []);
 
-  // Other pages open the map at a place with /map#6.524400,3.379200
+  const shape = trip?.shape;
+  const route = useMemo(() => (shape ? decodeShape(shape) : null), [shape]);
+
+  // Other pages open the map at a place with /map#6.524400,3.379200,
+  // or with a trip, see tripToHash
   useEffect(() => {
     const timer = setTimeout(() => {
       const position = readHash();
-      if (!position) return;
+      const planned = readTripHash();
+      if (!position && !planned) return;
       window.history.replaceState(null, "", window.location.pathname);
+      if (planned) {
+        setSelected(null);
+        const { from, to, pick } = planned;
+        setEnds((old) => ({ from, to, version: (old?.version ?? 0) + 1 }));
+        setPicking(pick);
+        return;
+      }
+      if (!position) return;
       setGoTo(position);
       setSelected({ position });
     });
@@ -83,6 +110,51 @@ export default function MapHome() {
     setSelected({ position, place });
   }
 
+  const changeEnds = useCallback(
+    (change: (old: TripEnds) => TripEnds) => setEnds((old) => old && change(old)),
+    []
+  );
+
+  async function openTrip(to: TripPoint | null) {
+    const start = me && { name: MY_LOCATION, ...me };
+    setSelected(null);
+    setEnds((old) => ({
+      from: old?.from ?? start,
+      to,
+      version: (old?.version ?? 0) + 1,
+    }));
+    if (start || ends?.from) return;
+
+    // Most trips start here. If it fails, the planner has a button and a box.
+    const found = await findMe();
+    if (!found.ok) return;
+    const mine = { ...found.position, accuracy: found.accuracy };
+    setMe(mine);
+    changeEnds((old) =>
+      old.from
+        ? old
+        : {
+            ...old,
+            from: { name: MY_LOCATION, ...mine },
+            version: old.version + 1,
+          }
+    );
+  }
+
+  async function startFrom({ latitude, longitude }: Position) {
+    setPicking(false);
+    const point = { latitude, longitude };
+    const start = (name: string) =>
+      changeEnds((old) => ({
+        ...old,
+        from: { name, ...point },
+        version: old.version + 1,
+      }));
+
+    const found = await getPlaceName(point);
+    start((found.ok && found.data.name) || "Chosen start");
+  }
+
   async function locate() {
     setLocating(true);
     setLocationProblem(null);
@@ -93,9 +165,10 @@ export default function MapHome() {
       setLocationProblem(`${found.message} You can still move the map yourself.`);
       return;
     }
-    setMe(found.position);
-    setGoTo(found.position);
-    setSelected({ position: found.position });
+    const mine = { ...found.position, accuracy: found.accuracy };
+    setMe(mine);
+    setGoTo(mine);
+    setSelected({ position: mine });
   }
 
   const filtered = Object.values(filters).some(Boolean);
@@ -118,13 +191,35 @@ export default function MapHome() {
         place={selected && !selected.hazard && selected.position !== me ? selected.position : null}
         me={me}
         goTo={goTo}
+        route={route}
+        onFoot={trip?.mode === "Walk"}
         onView={onView}
-        onSelect={(hazard) => setSelected({ position: hazard, hazard })}
-        onPlace={(position) => setSelected({ position })}
+        start={ends?.from ?? null}
+        end={ends?.to ?? null}
+        onStart={startFrom}
+        onSelect={(hazard) =>
+          picking ? startFrom(hazard) : setSelected({ position: hazard, hazard })
+        }
+        onPlace={(position) =>
+          picking ? startFrom(position) : setSelected({ position })
+        }
       />
 
       <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[380px] [&>*]:pointer-events-auto">
-        <PlaceSearch onPick={showPlace} className="z-10 w-full" />
+        {!ends && (
+          <div className="relative z-10 flex w-full gap-2">
+            <PlaceSearch onPick={showPlace} className="min-w-0 flex-1" />
+            <button
+              type="button"
+              onClick={() => openTrip(null)}
+              aria-label="Plan a trip"
+              title="Plan a trip"
+              className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand text-white shadow-[0_2px_12px_rgb(11_42_29/20%)] hover:bg-night"
+            >
+              <Navigation size={19} aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <div className="flex flex-wrap items-start gap-2">
           <FilterPanel filters={filters} onChange={setFilters} />
           <button
@@ -142,6 +237,21 @@ export default function MapHome() {
           </button>
         </div>
 
+        {picking && (
+          <div
+            role="status"
+            className="flex items-center gap-4 rounded-[10px] bg-night px-4 py-3 text-[14px] font-medium text-white shadow-[0_2px_12px_rgb(11_42_29/30%)]"
+          >
+            Move the map, then press the spot where you start.
+            <button
+              type="button"
+              onClick={() => setPicking(false)}
+              className="font-semibold text-lime underline underline-offset-4"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
         {locationProblem && (
           <p
             role="alert"
@@ -153,7 +263,10 @@ export default function MapHome() {
 
         <div
           role="status"
-          className="rounded-[10px] bg-canvas px-3.5 py-2 text-[14px] font-medium shadow-[0_2px_12px_rgb(11_42_29/20%)]"
+          // Phones need the room for the route. The trip report lists its hazards.
+          className={`rounded-[10px] bg-canvas px-3.5 py-2 text-[14px] font-medium shadow-[0_2px_12px_rgb(11_42_29/20%)] ${
+            ends && !error ? "max-sm:hidden" : ""
+          }`}
         >
           {error ? (
             <>
@@ -172,7 +285,7 @@ export default function MapHome() {
         </div>
       </div>
 
-      {!selected && (
+      {!selected && !ends && (
         <Link
           href="/reports/new"
           className="btn btn-primary absolute bottom-8 left-3 z-10 shadow-[0_4px_18px_rgb(11_42_29/35%)] sm:left-4"
@@ -180,6 +293,25 @@ export default function MapHome() {
           <Plus size={17} aria-hidden="true" />
           Report a hazard
         </Link>
+      )}
+
+      {ends && (
+        <TripPanel
+          ends={ends}
+          onChange={changeEnds}
+          hidden={selected !== null || picking}
+          onPickStart={() => setPicking(true)}
+          onTrip={setTrip}
+          onHazard={(hazard) => {
+            setGoTo(hazard);
+            setSelected({ position: hazard, hazard });
+          }}
+          onDestination={(to) => showPlace({ ...to, detail: "" })}
+          onClose={() => {
+            setEnds(null);
+            setPicking(false);
+          }}
+        />
       )}
 
       {selected && (
@@ -195,6 +327,7 @@ export default function MapHome() {
             setGoTo(hazard);
             setSelected({ position: hazard, hazard });
           }}
+          onDirections={openTrip}
           onClose={() => setSelected(null)}
         />
       )}

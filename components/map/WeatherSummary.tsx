@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useId } from "react";
 import {
   Cloud,
   CloudDrizzle,
@@ -20,7 +20,7 @@ import type { Position } from "@/components/reports/HazardMap";
 import { getWeather, type Condition, type Weather } from "@/lib/map";
 import { useLoad } from "@/lib/useLoad";
 
-const CONDITIONS: Record<Condition, { label: string; Icon: LucideIcon }> = {
+export const CONDITIONS: Record<Condition, { label: string; Icon: LucideIcon }> = {
   Clear: { label: "Clear", Icon: Sun },
   Cloudy: { label: "Cloudy", Icon: Cloud },
   Fog: { label: "Fog", Icon: CloudFog },
@@ -40,7 +40,11 @@ const format = (options: Intl.DateTimeFormatOptions) => {
   return (iso: string) => formatter.format(new Date(iso));
 };
 const time = format({ hour: "numeric", minute: "2-digit" });
-const weekday = format({ weekday: "short" });
+export const weekday = format({ weekday: "short" });
+export const dayAndTime = (iso: string) =>
+  weekday(iso) === weekday(new Date().toISOString())
+    ? time(iso)
+    : `${weekday(iso)} ${time(iso)}`;
 const hourOfDay = format({ hour: "numeric", hourCycle: "h23" });
 
 /** Nigeria is close to the equator, so night falls around 7 all year. */
@@ -82,21 +86,26 @@ export function WeatherGate({
   return data ? children(data) : <Loading label="Loading the weather…" />;
 }
 
-const ADVICE = {
-  Danger: { title: "Dangerous driving weather", style: "bg-[#fdecea] text-[#9d3023]" },
-  Care: { title: "Drive with extra care", style: "bg-[#fdf3e1] text-[#7d4c08]" },
-  NoWarning: { title: "No weather warning right now", style: "bg-mist text-body" },
+export const ADVICE_STYLES = {
+  Danger: "bg-[#fdecea] text-[#9d3023]",
+  Care: "bg-[#fdf3e1] text-[#7d4c08]",
+  NoWarning: "bg-mist text-body",
+} as const;
+
+const ADVICE_TITLES = {
+  Danger: "Dangerous driving weather",
+  Care: "Drive with extra care",
+  NoWarning: "No weather warning right now",
 } as const;
 
 /** Advice from fixed rules about the weather. It knows nothing about the road. */
 export function DrivingAdvice({ driving }: { driving: Weather["driving"] }) {
-  const { title, style } = ADVICE[driving.level];
   const Icon = driving.level === "NoWarning" ? Info : TriangleAlert;
   return (
-    <div className={`flex items-start gap-3 rounded-xl px-4 py-3 text-[14px] ${style}`}>
+    <div className={`flex items-start gap-3 rounded-xl px-4 py-3 text-[14px] ${ADVICE_STYLES[driving.level]}`}>
       <Icon size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
       <div>
-        <p className="font-semibold">{title}</p>
+        <p className="font-semibold">{ADVICE_TITLES[driving.level]}</p>
         {driving.reasons.map((reason) => (
           <p key={reason} className="mt-0.5 leading-snug">
             {reason}
@@ -125,7 +134,55 @@ export function WeatherNow({ weather }: { weather: Weather }) {
   );
 }
 
+type Hour = Weather["hours"][number];
+
+/** The hour with the highest value, or null when that value is not worth a mention. */
+function peak(hours: Hour[], value: (hour: Hour) => number, least: number) {
+  const top = hours.reduce<Hour | null>(
+    (best, hour) => (!best || value(hour) > value(best) ? hour : best),
+    null
+  );
+  return top && value(top) >= least ? top : null;
+}
+
+/** What to expect in the coming hours, in plain sentences. */
+function Outlook({ hours }: { hours: Hour[] }) {
+  if (hours.length === 0) return null;
+  const rain = hours.reduce((sum, hour) => sum + hour.rainMm, 0);
+  const wettest = peak(hours, (hour) => hour.rainMm, 0.1);
+  const likeliest = peak(hours, (hour) => hour.rainChance ?? 0, 20);
+  const windiest = peak(hours, (hour) => hour.gustsKmh, 0);
+  const hottest = peak(hours, (hour) => hour.feelsLikeC, 0);
+  const dimmest = peak(hours, (hour) => -(hour.visibilityKm ?? 100), -4);
+
+  const lines = [
+    wettest
+      ? `About ${rain.toFixed(1)} mm of rain, heaviest around ${dayAndTime(wettest.time)}.`
+      : likeliest
+        ? `Little rain expected, but a ${likeliest.rainChance}% chance around ${dayAndTime(likeliest.time)}.`
+        : "No rain expected.",
+    hottest &&
+      `Hottest around ${dayAndTime(hottest.time)}, when it feels like ${Math.round(hottest.feelsLikeC)}°C.`,
+    windiest &&
+      `Strongest gusts of ${Math.round(windiest.gustsKmh)} km/h around ${dayAndTime(windiest.time)}.`,
+    dimmest &&
+      `Hardest to see around ${dayAndTime(dimmest.time)}, only ${dimmest.visibilityKm?.toFixed(1)} km ahead.`,
+  ].filter(Boolean);
+
+  return (
+    <section>
+      <h3 className="text-[15px]">What to expect in the next {hours.length} hours</h3>
+      <ul className="mt-2 space-y-1 text-[14px] text-body">
+        {lines.map((line) => (
+          <li key={line as string}>{line}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function WeatherDetails({ weather }: { weather: Weather }) {
+  const id = useId();
   const today = weather.days[0];
   const facts: [string, string][] = [
     ["Rain now", `${weather.rainMm} mm`],
@@ -156,13 +213,15 @@ export function WeatherDetails({ weather }: { weather: Weather }) {
         ))}
       </dl>
 
-      <section aria-labelledby="hours-heading">
-        <h3 id="hours-heading" className="text-[15px]">
-          Next 12 hours
+      <Outlook hours={weather.hours} />
+
+      <section aria-labelledby={`${id}-hours`}>
+        <h3 id={`${id}-hours`} className="text-[15px]">
+          Hour by hour
         </h3>
         <ol
           tabIndex={0}
-          aria-labelledby="hours-heading"
+          aria-labelledby={`${id}-hours`}
           className="-mx-5 mt-2 flex gap-1 overflow-x-auto px-5 pb-2 [scrollbar-width:thin]"
         >
           {weather.hours.map((hour) => {
@@ -182,14 +241,24 @@ export function WeatherDetails({ weather }: { weather: Weather }) {
                     {hour.rainChance}%<span className="sr-only"> chance of rain</span>
                   </span>
                 )}
+                <span className="block text-[12px] text-muted">
+                  {hour.rainMm.toFixed(1)} mm<span className="sr-only"> of rain</span>
+                </span>
+                <span className="block text-[12px] text-muted">
+                  <span className="sr-only">Wind gusts </span>
+                  {Math.round(hour.gustsKmh)} km/h
+                </span>
               </li>
             );
           })}
         </ol>
+        <p className="text-[12px] text-muted">
+          Temperature, chance of rain, amount of rain and wind gusts.
+        </p>
       </section>
 
-      <section aria-labelledby="days-heading">
-        <h3 id="days-heading" className="text-[15px]">
+      <section aria-labelledby={`${id}-days`}>
+        <h3 id={`${id}-days`} className="text-[15px]">
           Next 5 days
         </h3>
         <ol className="mt-2 divide-y divide-line">
@@ -201,9 +270,11 @@ export function WeatherDetails({ weather }: { weather: Weather }) {
                   {index === 0 ? "Today" : weekday(day.date)}
                 </span>
                 <Icon size={18} aria-hidden="true" className="shrink-0 text-brand" />
-                <span className="min-w-0 flex-1 truncate text-body">
+                <span className="min-w-0 flex-1 text-body">
                   {label}
-                  {day.rainMm > 0 && `, ${day.rainMm} mm`}
+                  <span className="block text-[12px] text-muted">
+                    {day.rainMm > 0 && `${day.rainMm} mm, `}gusts {Math.round(day.gustsKmh)} km/h
+                  </span>
                 </span>
                 {day.rainChance !== null && (
                   <span className="text-[#2f62a8]">

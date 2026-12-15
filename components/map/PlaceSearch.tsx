@@ -6,12 +6,28 @@ import { searchPlaces, type Place } from "@/lib/places";
 
 type Props = {
   onPick: (place: Place) => void;
+  /** Called when typing makes the last picked place out of date */
+  onEdit?: () => void;
+  /** Shown in front of the box. Without it, the box is named for screen readers only. */
+  label?: string;
+  placeholder?: string;
+  initialText?: string;
+  /** Pushes the page down instead of covering it, for use in a scrolling panel */
+  inline?: boolean;
   className?: string;
 };
 
-export default function PlaceSearch({ onPick, className = "" }: Props) {
+export default function PlaceSearch({
+  onPick,
+  onEdit,
+  label,
+  placeholder = "Search a place or road",
+  initialText = "",
+  inline,
+  className = "",
+}: Props) {
   const id = useId();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
   const [places, setPlaces] = useState<Place[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -32,6 +48,7 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
 
   function onType(next: string) {
     stop();
+    onEdit?.();
     setText(next);
     setActive(-1);
     setMessage(null);
@@ -71,7 +88,11 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
   }
 
   function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") setOpen(false);
+    if (event.key === "Escape" && open) {
+      // Closes only the list, not the panel around it
+      event.stopPropagation();
+      setOpen(false);
+    }
     if (!open || places.length === 0) return;
 
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -91,9 +112,17 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
-      <div className="flex h-12 items-center gap-2.5 rounded-xl bg-white pl-4 pr-1.5 shadow-[0_2px_12px_rgb(11_42_29/20%)] focus-within:ring-2 focus-within:ring-brand">
+      <div
+        className={`flex h-12 items-center gap-2.5 rounded-xl bg-white pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-brand ${
+          inline ? "border border-[#c9d5c7]" : "shadow-[0_2px_12px_rgb(11_42_29/20%)]"
+        }`}
+      >
         {searching ? (
           <Loader2 size={18} className="shrink-0 animate-spin text-brand" aria-hidden="true" />
+        ) : label ? (
+          <span aria-hidden="true" className="w-10 shrink-0 text-[13px] font-semibold text-muted">
+            {label}
+          </span>
         ) : (
           <Search size={18} className="shrink-0 text-brand" aria-hidden="true" />
         )}
@@ -101,7 +130,7 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
           ref={input}
           type="text"
           role="combobox"
-          aria-label="Search for a place"
+          aria-label={label ?? "Search for a place"}
           aria-expanded={open}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
@@ -109,7 +138,7 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
           autoComplete="off"
           enterKeyHint="search"
           maxLength={100}
-          placeholder="Search a place or road"
+          placeholder={placeholder}
           value={text}
           onChange={(event) => onType(event.target.value)}
           onFocus={() => setOpen(places.length > 0)}
@@ -119,7 +148,7 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
         {text && (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={label ? `Clear ${label}` : "Clear search"}
             onClick={() => {
               onType("");
               input.current?.focus();
@@ -133,7 +162,11 @@ export default function PlaceSearch({ onPick, className = "" }: Props) {
 
       <div
         hidden={!open}
-        className="absolute inset-x-0 top-full z-30 mt-2 overflow-hidden rounded-xl bg-white shadow-[0_12px_36px_rgb(11_42_29/24%)]"
+        className={`overflow-hidden rounded-xl bg-white ${
+          inline
+            ? "mt-1 border border-line"
+            : "absolute inset-x-0 top-full z-30 mt-2 shadow-[0_12px_36px_rgb(11_42_29/24%)]"
+        }`}
       >
         <ul id={`${id}-list`} role="listbox" aria-label="Places">
           {places.map((place, index) => (

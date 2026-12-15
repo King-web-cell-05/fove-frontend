@@ -20,6 +20,8 @@ export type PlacePhoto = {
   longitude: number;
 };
 
+export type NamedPhoto = Omit<PlacePhoto, "articleUrl" | "latitude" | "longitude">;
+
 type Point = { latitude: number; longitude: number };
 
 const at = ({ latitude, longitude }: Point) =>
@@ -36,6 +38,17 @@ export const getPlaceName = (point: Point) =>
 
 export const getPlacePhotos = (point: Point) =>
   request<PlacePhoto[]>("GET", `/api/places/photos?${at(point)}`);
+
+/** Photos of a road or place itself, matched by its name. */
+export const getNamedPhotos = (name: string, point: Point) =>
+  request<NamedPhoto[]>(
+    "GET",
+    `/api/places/photos/named?name=${encodeURIComponent(name.slice(0, 100))}&${at(point)}`
+  );
+
+/** Google only sees the spot if the user opens the link. */
+export const streetViewUrl = ({ latitude, longitude }: Point) =>
+  `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${latitude},${longitude}`;
 
 /** Straight-line distance, so the road is usually longer. */
 export function distanceKm(a: Point, b: Point) {

@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { X } from "lucide-react";
+import { Navigation } from "lucide-react";
 import type { Position } from "@/components/reports/HazardMap";
 import { SEVERITY_PIN, STAGE_LABELS, type MapHazard } from "@/lib/map";
 import { getPlaceName, toHash } from "@/lib/places";
 import { formatDate, REPORT_AREA, SEVERITIES } from "@/lib/reports";
+import type { TripPoint } from "@/lib/trips";
 import { useLoad } from "@/lib/useLoad";
+import Panel from "./Panel";
+import NamedPhotos from "./NamedPhotos";
 import PlacePhotos from "./PlacePhotos";
 import RoadReport, { RADIUS_KM, useNearbyHazards } from "./RoadReport";
 import {
@@ -26,6 +29,7 @@ type Props = {
   /** Known when the user came from the search box */
   place?: { name: string; detail: string };
   onHazard: (hazard: MapHazard) => void;
+  onDirections: (to: TripPoint) => void;
   onClose: () => void;
 };
 
@@ -60,57 +64,14 @@ export default function PlacePanel(props: Props) {
   );
 }
 
-function Panel({
-  title,
-  subtitle,
+function CoveredPlace({
+  position,
+  hazard,
+  place,
+  onHazard,
+  onDirections,
   onClose,
-  children,
-}: {
-  title: string;
-  subtitle?: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
-
-  // Take keyboard and screen reader users to what just opened
-  useEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-  }, []);
-
-  return (
-    <section
-      aria-labelledby="place-heading"
-      onKeyDown={(event) => event.key === "Escape" && onClose()}
-      className="absolute inset-x-0 bottom-0 z-20 max-h-[62%] overflow-y-auto overflow-x-hidden overscroll-contain rounded-t-2xl bg-canvas p-5 shadow-[0_-6px_30px_rgb(11_42_29/18%)] sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-4 sm:max-h-[calc(100%-2rem)] sm:w-[400px] sm:rounded-2xl sm:shadow-[0_8px_30px_rgb(11_42_29/18%)]"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h2
-            ref={heading}
-            id="place-heading"
-            tabIndex={-1}
-            className="break-words pt-1 text-[23px] outline-none"
-          >
-            {title}
-          </h2>
-          {subtitle && <p className="mt-1.5 break-words text-[14px] text-muted">{subtitle}</p>}
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="-mr-1.5 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-body hover:bg-mist"
-        >
-          <X size={19} aria-hidden="true" />
-        </button>
-      </div>
-      {children}
-    </section>
-  );
-}
-
-function CoveredPlace({ position, hazard, place, onHazard, onClose }: Props) {
+}: Props) {
   const { latitude, longitude } = position;
   const [tab, setTab] = useState<(typeof TABS)[number]>("Overview");
   const weather = useWeather(position);
@@ -137,23 +98,28 @@ function CoveredPlace({ position, hazard, place, onHazard, onClose }: Props) {
     >
       {hazard && <HazardFacts hazard={hazard} />}
 
-      {hazard?.ownReportId ? (
-        <Link
-          href={`/reports/${hazard.ownReportId}`}
-          className="btn btn-secondary mt-4 min-h-11 w-full"
+      <div className="mt-4 flex gap-2 [&>*]:min-h-11 [&>*]:flex-1 [&>*]:px-3">
+        <button
+          type="button"
+          onClick={() =>
+            onDirections({ name: found?.name ?? "Chosen place", latitude, longitude })
+          }
+          className="btn btn-primary"
         >
-          View your report
-        </Link>
-      ) : (
-        !hazard && (
-          <Link
-            href={`/reports/new${toHash(position)}`}
-            className="btn btn-primary mt-4 min-h-11 w-full"
-          >
-            Report a hazard here
+          <Navigation size={16} aria-hidden="true" />
+          Directions
+        </button>
+        {hazard?.ownReportId && (
+          <Link href={`/reports/${hazard.ownReportId}`} className="btn btn-secondary">
+            View your report
           </Link>
-        )
-      )}
+        )}
+        {!hazard && (
+          <Link href={`/reports/new${toHash(position)}`} className="btn btn-secondary">
+            Report a hazard
+          </Link>
+        )}
+      </div>
 
       <div
         role="group"
@@ -201,6 +167,14 @@ function CoveredPlace({ position, hazard, place, onHazard, onClose }: Props) {
                   See all
                 </span>
               </button>
+            )}
+            {found?.name && (
+              <section aria-labelledby="named-heading">
+                <h3 id="named-heading" className="mb-2.5 text-[15px]">
+                  Photos of {found.name}
+                </h3>
+                <NamedPhotos name={found.name} position={position} />
+              </section>
             )}
             <section aria-labelledby="photos-heading">
               <h3 id="photos-heading" className="mb-2.5 text-[15px]">

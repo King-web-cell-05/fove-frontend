@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { divIcon, type DivIcon, type LeafletKeyboardEvent, type Map as LeafletMap } from "leaflet";
+import { divIcon, latLngBounds, type DivIcon, type LeafletKeyboardEvent, type Map as LeafletMap } from "leaflet";
 import {
+  Circle,
   CircleMarker,
   Marker,
+  Polyline,
   useMap,
   useMapEvents,
   ZoomControl,
@@ -27,9 +29,18 @@ type Props = {
   selected: Position | null;
   /** A spot the user tapped that is not a hazard */
   place: Position | null;
-  me: Position | null;
+  me: (Position & { accuracy?: number }) | null;
   /** Moves the map here once. `onView` then reports the new area. */
   goTo: Position | null;
+  /** A trip to draw. A new array moves the map to show all of it. */
+  route: [number, number][] | null;
+  /** Draws dots, for walking */
+  onFoot: boolean;
+  /** Both ends of the trip, also while there is no route */
+  start: Position | null;
+  end: Position | null;
+  /** Called after the user drags the start of the trip */
+  onStart: (position: Position) => void;
   onView: (view: MapView) => void;
   onSelect: (hazard: MapHazard) => void;
   onPlace: (position: Position) => void;
@@ -61,12 +72,24 @@ function keepClear(map: LeafletMap, { latitude, longitude }: Position) {
   }
 }
 
+/** Shows a whole trip in the part of the map that the panel leaves free. */
+function showRoute(map: LeafletMap, route: [number, number][]) {
+  const { x: width, y: height } = map.getSize();
+  const phone = width < 640;
+  map.fitBounds(latLngBounds(route), {
+    paddingTopLeft: phone ? [30, 105] : [60, 120],
+    paddingBottomRight: phone ? [30, height * 0.62 + 15] : [460, 50],
+    animate: false,
+  });
+}
+
 function MapEvents({
   goTo,
+  route,
   selected,
   onView,
   onPlace,
-}: Pick<Props, "goTo" | "selected" | "onView" | "onPlace">) {
+}: Pick<Props, "goTo" | "route" | "selected" | "onView" | "onPlace">) {
   const map = useMap();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useMapEvents({
@@ -84,6 +107,10 @@ function MapEvents({
   }, [map, goTo]);
 
   useEffect(() => {
+    if (route) showRoute(map, route);
+  }, [map, route]);
+
+  useEffect(() => {
     if (selected) keepClear(map, selected);
   }, [map, selected]);
 
@@ -95,6 +122,12 @@ function MapEvents({
 
   return null;
 }
+
+const startIcon = divIcon({
+  className: "",
+  iconSize: [26, 26],
+  html: `<span style="display:block;width:100%;height:100%;border-radius:50%;background:#fff;border:7px solid #1d5fd0;box-shadow:0 0 0 2px #fff, 0 2px 8px rgb(11 42 29 / 45%)"></span>`,
+});
 
 // Filled means verified, a coloured ring means not verified yet
 function hazardIcon({ severity, stage }: MapHazard, selected: boolean): DivIcon {
@@ -195,6 +228,11 @@ export default function LiveMap({
   place,
   me,
   goTo,
+  route,
+  onFoot,
+  start,
+  end,
+  onStart,
   onView,
   onSelect,
   onPlace,
@@ -209,10 +247,61 @@ export default function LiveMap({
       zoomControl={false}
     >
       <ZoomControl position="bottomright" />
-      <MapEvents goTo={goTo} selected={selected} onView={onView} onPlace={onPlace} />
+      <MapEvents goTo={goTo} route={route} selected={selected} onView={onView} onPlace={onPlace} />
 
+      {route && (
+        <>
+          <Polyline
+            positions={route}
+            interactive={false}
+            pathOptions={{ color: "#fff", weight: 9, opacity: 0.95 }}
+          />
+          <Polyline
+            key={onFoot ? "dots" : "line"}
+            positions={route}
+            interactive={false}
+            pathOptions={{
+              color: "#1d5fd0",
+              weight: 5,
+              dashArray: onFoot ? "1 9" : undefined,
+            }}
+          />
+        </>
+      )}
       {view && (
         <Pins hazards={hazards} view={view} selectedId={selectedId} onSelect={onSelect} />
+      )}
+      {start && (
+        <Marker
+          position={[start.latitude, start.longitude]}
+          icon={startIcon}
+          draggable
+          keyboard={false}
+          zIndexOffset={2000}
+          title="Start. Drag it to change where you start"
+          eventHandlers={{
+            dragend: (event) => {
+              const { lat, lng } = event.target.getLatLng();
+              onStart({ latitude: lat, longitude: lng });
+            },
+          }}
+        />
+      )}
+      {end && (
+        <Marker
+          position={[end.latitude, end.longitude]}
+          icon={pin}
+          interactive={false}
+          keyboard={false}
+        />
+      )}
+      {me?.accuracy && (
+        <Circle
+          center={[me.latitude, me.longitude]}
+          radius={me.accuracy}
+          interactive={false}
+          pathOptions={{ color: "#1d5fd0", weight: 1, fillOpacity: 0.1 }}
+        />
       )}
       {me && (
         <CircleMarker
