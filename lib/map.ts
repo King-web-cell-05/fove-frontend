@@ -22,6 +22,8 @@ export type MapView = {
   west: number;
   north: number;
   east: number;
+  /** Latitude, longitude */
+  center: [number, number];
   zoom: number;
 };
 

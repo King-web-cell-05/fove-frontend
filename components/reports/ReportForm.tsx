@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { startTransition, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
@@ -60,7 +60,23 @@ function startingPoint() {
   return { latitude: match?.[1] ?? "", longitude: match?.[2] ?? "" };
 }
 
+/**
+ * Next.js keeps this page in memory. The key gives a fresh form to everyone who
+ * opens it from a link, while the browser's Back button still finds the draft.
+ */
 export default function ReportForm() {
+  const { bfcacheId } = useRouter();
+  const [sent, setSent] = useState(0);
+
+  return (
+    <ReportPage
+      key={`${bfcacheId}-${sent}`}
+      onSent={() => setSent((n) => n + 1)}
+    />
+  );
+}
+
+function ReportPage({ onSent }: { onSent: () => void }) {
   const { data: categories, error, retry } = useLoad(loadForm);
 
   return (
@@ -82,13 +98,19 @@ export default function ReportForm() {
 
         {error && <ErrorNotice message={error.message} onRetry={retry} />}
         {!categories && !error && <Loading label="Loading the form…" />}
-        {categories && <Form categories={categories} />}
+        {categories && <Form categories={categories} onSent={onSent} />}
       </div>
     </AppShell>
   );
 }
 
-function Form({ categories }: { categories: Category[] }) {
+type FormProps = {
+  categories: Category[];
+  /** Called once the report is saved, so that it can't be sent twice */
+  onSent: () => void;
+};
+
+function Form({ categories, onSent }: FormProps) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState("");
@@ -157,9 +179,13 @@ function Form({ categories }: { categories: Category[] }) {
     if (res.ok) {
       // The report is safe now. A failed photo can be added on the next page.
       const { failed } = await uploadPhotos(res.data.id, photos, setProgress);
-      router.push(
-        `/reports/${res.data.id}?submitted=true${failed ? `&failedPhotos=${failed}` : ""}`
-      );
+      // Together, so that the empty form does not flash up before the next page
+      startTransition(() => {
+        router.push(
+          `/reports/${res.data.id}?submitted=true${failed ? `&failedPhotos=${failed}` : ""}`
+        );
+        onSent();
+      });
       return;
     }
 

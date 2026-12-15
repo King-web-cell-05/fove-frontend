@@ -1,18 +1,16 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
 import { useEffect, useMemo } from "react";
 import { divIcon, type DivIcon, type LeafletKeyboardEvent, type Map as LeafletMap } from "leaflet";
 import {
   CircleMarker,
-  MapContainer,
   Marker,
-  TileLayer,
   useMap,
   useMapEvents,
   ZoomControl,
 } from "react-leaflet";
 import Supercluster from "supercluster";
+import MapFrame from "./MapFrame";
 import { pin, type Position } from "@/components/reports/HazardMap";
 import { SEVERITY_PIN, STAGE_LABELS, type MapHazard, type MapView } from "@/lib/map";
 
@@ -29,8 +27,9 @@ type Props = {
   selected: Position | null;
   /** A spot the user tapped that is not a hazard */
   place: Position | null;
-  /** Where the user is. A new object moves the map there. */
   me: Position | null;
+  /** Moves the map here once. `onView` then reports the new area. */
+  goTo: Position | null;
   onView: (view: MapView) => void;
   onSelect: (hazard: MapHazard) => void;
   onPlace: (position: Position) => void;
@@ -38,11 +37,13 @@ type Props = {
 
 function readView(map: LeafletMap): MapView {
   const bounds = map.getBounds();
+  const { lat, lng } = map.getCenter();
   return {
     south: Math.max(-90, bounds.getSouth()),
     west: Math.max(-180, bounds.getWest()),
     north: Math.min(90, bounds.getNorth()),
     east: Math.min(180, bounds.getEast()),
+    center: [lat, lng],
     zoom: map.getZoom(),
   };
 }
@@ -61,11 +62,11 @@ function keepClear(map: LeafletMap, { latitude, longitude }: Position) {
 }
 
 function MapEvents({
-  me,
+  goTo,
   selected,
   onView,
   onPlace,
-}: Pick<Props, "me" | "selected" | "onView" | "onPlace">) {
+}: Pick<Props, "goTo" | "selected" | "onView" | "onPlace">) {
   const map = useMap();
   useMapEvents({
     moveend: () => onView(readView(map)),
@@ -78,8 +79,8 @@ function MapEvents({
   }, [map, onView]);
 
   useEffect(() => {
-    if (me) map.setView([me.latitude, me.longitude], 14, { animate: false });
-  }, [map, me]);
+    if (goTo) map.setView([goTo.latitude, goTo.longitude], 14, { animate: false });
+  }, [map, goTo]);
 
   useEffect(() => {
     if (selected) keepClear(map, selected);
@@ -186,24 +187,22 @@ export default function LiveMap({
   selected,
   place,
   me,
+  goTo,
   onView,
   onSelect,
   onPlace,
 }: Props) {
   return (
-    <MapContainer
+    <MapFrame
+      // Coming back to this page opens the map where it was left
+      center={view?.center}
+      zoom={view?.zoom}
       bounds={NIGERIA}
       minZoom={3}
       zoomControl={false}
-      className="isolate h-full w-full"
     >
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        maxZoom={19}
-      />
       <ZoomControl position="bottomright" />
-      <MapEvents me={me} selected={selected} onView={onView} onPlace={onPlace} />
+      <MapEvents goTo={goTo} selected={selected} onView={onView} onPlace={onPlace} />
 
       {view && (
         <Pins hazards={hazards} view={view} selectedId={selectedId} onSelect={onSelect} />
@@ -224,6 +223,6 @@ export default function LiveMap({
           keyboard={false}
         />
       )}
-    </MapContainer>
+    </MapFrame>
   );
 }

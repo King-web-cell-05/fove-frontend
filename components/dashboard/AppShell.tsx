@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { LogOut } from "lucide-react";
 import Logo from "@/components/Logo";
 import { logout } from "@/lib/auth";
@@ -22,7 +22,6 @@ type Props = {
 // The frame around every signed-in page
 export default function AppShell({ children, fullScreen }: Props) {
   const pathname = usePathname();
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -31,7 +30,8 @@ export default function AppShell({ children, fullScreen }: Props) {
     const res = await logout();
 
     if (res.ok) {
-      router.replace("/login");
+      // A full page load, so nothing this user saw stays in memory
+      window.location.replace("/login");
       return;
     }
     setSigningOut(false);

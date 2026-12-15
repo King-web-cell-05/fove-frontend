@@ -43,6 +43,7 @@ export default function MapHome() {
   });
   const [selected, setSelected] = useState<Selected | null>(null);
   const [me, setMe] = useState<Position | null>(null);
+  const [goTo, setGoTo] = useState<Position | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationProblem, setLocationProblem] = useState<string | null>(null);
 
@@ -52,6 +53,11 @@ export default function MapHome() {
     [view, filters]
   );
   const { data, error, retry } = useLoad(load);
+
+  const onView = useCallback((next: MapView) => {
+    setView(next);
+    setGoTo(null);
+  }, []);
 
   async function locate() {
     setLocating(true);
@@ -64,6 +70,7 @@ export default function MapHome() {
       return;
     }
     setMe(found.position);
+    setGoTo(found.position);
     setSelected({ position: found.position });
   }
 
@@ -86,7 +93,8 @@ export default function MapHome() {
         selected={selected?.position ?? null}
         place={selected && !selected.hazard && selected.position !== me ? selected.position : null}
         me={me}
-        onView={setView}
+        goTo={goTo}
+        onView={onView}
         onSelect={(hazard) => setSelected({ position: hazard, hazard })}
         onPlace={(position) => setSelected({ position })}
       />

@@ -1,15 +1,13 @@
 "use client";
 
-import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
 import { divIcon } from "leaflet";
 import {
-  MapContainer,
   Marker,
-  TileLayer,
   useMap,
   useMapEvents,
 } from "react-leaflet";
+import MapFrame from "@/components/map/MapFrame";
 
 export type Position = { latitude: number; longitude: number };
 
@@ -64,17 +62,11 @@ function Follow({ position, focus }: Pick<Props, "position" | "focus">) {
 // Load this with next/dynamic and ssr: false. Leaflet needs a browser.
 export default function HazardMap({ position, onPick, focus }: Props) {
   return (
-    <MapContainer
+    <MapFrame
       center={position ? [position.latitude, position.longitude] : NIGERIA}
       zoom={position ? 16 : 6}
       scrollWheelZoom={false}
-      className="isolate h-full w-full"
     >
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        maxZoom={19}
-      />
       {onPick && <PickOnClick onPick={onPick} />}
       <Follow position={position} focus={focus} />
       {position && (
@@ -92,6 +84,6 @@ export default function HazardMap({ position, onPick, focus }: Props) {
           }}
         />
       )}
-    </MapContainer>
+    </MapFrame>
   );
 }
