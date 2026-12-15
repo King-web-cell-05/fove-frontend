@@ -1,13 +1,8 @@
-
 "use client";
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ArrowUpRight,
-  Route,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowUpRight, Route } from "lucide-react";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -40,32 +35,37 @@ export default function CallToAction() {
         />
 
         {/* Background glows */}
-        <div className="pointer-events-none absolute -left-24 -top-32 h-80 w-80 rounded-full bg-[#b7f56a]/10 blur-[100px]" />
-
-        <div className="pointer-events-none absolute -bottom-36 -right-20 h-96 w-96 rounded-full bg-[#6cbb72]/15 blur-[110px]" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 -top-32 h-80 w-80 rounded-full bg-[#b7f56a]/10 blur-[100px]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-36 -right-20 h-96 w-96 rounded-full bg-[#6cbb72]/15 blur-[110px]"
+        />
 
         {/* Top highlight */}
-        <div className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#b7f56a]/45 to-transparent md:inset-x-14" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#b7f56a]/45 to-transparent md:inset-x-14"
+        />
 
-        <div className="relative grid items-center gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
-
+        <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
           {/* Text */}
           <div>
-            <p className="flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.19em] text-[#b7f56a] sm:text-[11px]">
-              <Route size={15} strokeWidth={1.8} />
+            <p className="flex items-center gap-2 font-heading text-[10px] font-bold uppercase tracking-[0.19em] !text-[#b7f56a] sm:text-[11px]">
+              <Route size={15} strokeWidth={1.8} aria-hidden="true" />
               Be part of the change
             </p>
 
-            <h2 className="mt-4 max-w-[650px] font-heading text-[clamp(1.9rem,3.6vw,3rem)]  font-bold leading-[1.12] tracking-[-0.045em]">
+            <h2 className="mt-4 max-w-[650px] text-balance font-heading text-[clamp(1.9rem,3.6vw,3rem)] font-bold leading-[1.12] tracking-[-0.045em] !text-white">
               Better road information can lead to{" "}
-              <span className="font-heading font-semibold italic tracking-[-0.025em] text-[#b7f56a] ">
+              <span className="font-semibold italic tracking-[-0.025em] !text-[#b7f56a]">
                 better decisions.
               </span>
             </h2>
-            <br />
-            
 
-            <p className="mt-4 max-w-[510px] font-primary text-[14px] leading-[1.8] text-[#c1d0c5] sm:text-[15px]">
+            <p className="mt-5 max-w-[510px] font-primary text-[14px] leading-[1.8] !text-[#c1d0c5] sm:text-[15px]">
               Join a growing effort to make road conditions more visible,
               understandable and easier to monitor.
             </p>
@@ -74,15 +74,14 @@ export default function CallToAction() {
           {/* Actions */}
           <div className="flex flex-col gap-4 lg:items-end">
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-
               <Link
                 href="/register"
                 className="group inline-flex items-center justify-center gap-3 rounded-xl bg-[#b7f56a] px-6 py-3.5 font-heading text-[12px] font-extrabold tracking-[-0.01em] !text-[#10301f] shadow-[0_12px_28px_-12px_rgba(183,245,106,0.5)] transition duration-300 hover:-translate-y-0.5 hover:bg-[#c8ff83] hover:shadow-[0_16px_32px_-12px_rgba(183,245,106,0.45)]"
               >
                 Get started with FOVE
-
                 <ArrowUpRight
                   size={16}
+                  aria-hidden="true"
                   className="text-[#10301f] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                 />
               </Link>
@@ -93,16 +92,15 @@ export default function CallToAction() {
               >
                 See how it works
               </a>
-
             </div>
-
-            
           </div>
-
         </div>
 
         {/* Bottom accent */}
-        <div className="absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-transparent via-[#b7f56a]/60 to-transparent" />
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 h-[2px] w-full bg-gradient-to-r from-transparent via-[#b7f56a]/60 to-transparent"
+        />
       </motion.div>
     </section>
   );
