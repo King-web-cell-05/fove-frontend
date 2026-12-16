@@ -12,6 +12,8 @@ export type Route = { points: [number, number][]; metres: number[] };
 const ROUTE_WIDTH = 60;
 /** Further away than this, the driver has left the planned route */
 const OFF_ROUTE = 80;
+/** The direction lags behind in sharp corners, so only a clear U-turn counts */
+const WRONG_WAY = 135;
 /** Without a route, look straight ahead and this far to each side */
 const HALF_ANGLE = 35;
 const MIN_WIDTH = 40;
@@ -33,11 +35,11 @@ export function metresBetween(a: Point, b: Point) {
 
 export function headingTo(a: Point, b: Point) {
   const { east, north } = offset(a, b);
-  return ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
+  return bearing(east, north);
 }
 
 /** From 0 for the same direction to 180 for the opposite one */
-const angleBetween = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
+export const angleBetween = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
 export function measureRoute(points: [number, number][]): Route {
   const metres = [0];
@@ -49,10 +51,29 @@ export function measureRoute(points: [number, number][]): Route {
 
 const toPoint = ([latitude, longitude]: [number, number]): Point => ({ latitude, longitude });
 
-/** The closest part of the route: how far it is, where on it, and its direction. */
-function nearestOnRoute({ points, metres }: Route, point: Point) {
-  let best = { away: Infinity, at: 0, heading: 0 };
+const bearing = (east: number, north: number) =>
+  ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360;
+
+export type Spot = Point & {
+  /** Metres from the route */
+  away: number;
+  /** Metres from the start of the route */
+  at: number;
+  heading: number;
+  /** The point of the route before this spot */
+  index: number;
+};
+
+/** The closest spot on the route, or on the part of it between two distances. */
+export function nearestOnRoute(
+  { points, metres }: Route,
+  point: Point,
+  from = -Infinity,
+  to = Infinity
+): Spot {
+  let best: Spot = { ...point, away: Infinity, at: 0, heading: 0, index: 0 };
   for (let i = 1; i < points.length; i++) {
+    if (metres[i] < from || metres[i - 1] > to) continue;
     const a = offset(point, toPoint(points[i - 1]));
     const b = offset(point, toPoint(points[i]));
     const east = b.east - a.east;
@@ -66,11 +87,28 @@ function nearestOnRoute({ points, metres }: Route, point: Point) {
       best = {
         away,
         at: metres[i - 1] + part * (metres[i] - metres[i - 1]),
-        heading: ((Math.atan2(east, north) * 180) / Math.PI + 360) % 360,
+        heading: bearing(east, north),
+        latitude: points[i - 1][0] + part * (points[i][0] - points[i - 1][0]),
+        longitude: points[i - 1][1] + part * (points[i][1] - points[i - 1][1]),
+        index: i - 1,
       };
     }
   }
   return best;
+}
+
+/** The position this many metres after the start */
+export function pointAt({ points, metres }: Route, at: number) {
+  const i = Math.max(1, metres.findIndex((value, index) => index > 0 && value >= at));
+  const length = metres[i] - metres[i - 1];
+  const part = length > 0 ? Math.min(1, (at - metres[i - 1]) / length) : 0;
+  const a = toPoint(points[i - 1]);
+  const b = toPoint(points[i]);
+  return {
+    latitude: a.latitude + part * (b.latitude - a.latitude),
+    longitude: a.longitude + part * (b.longitude - a.longitude),
+    heading: headingTo(a, b),
+  };
 }
 
 /** About 25 seconds of driving, but never less than 400 m. Speed in metres a second. */
@@ -87,13 +125,14 @@ export function findAhead(
   me: Point,
   heading: number | null,
   within: number,
-  route: Route | null
+  route: Route | null,
+  /** Where `me` is on the route, if that is known already */
+  here: Spot | null = route && nearestOnRoute(route, me)
 ): Ahead[] {
-  const here = route && nearestOnRoute(route, me);
   const onRoute =
     here !== null &&
     here.away <= OFF_ROUTE &&
-    (heading === null || angleBetween(heading, here.heading) <= 90);
+    (heading === null || angleBetween(heading, here.heading) <= WRONG_WAY);
 
   const found: Ahead[] = [];
   for (const hazard of hazards) {

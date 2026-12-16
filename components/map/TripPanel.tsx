@@ -10,6 +10,8 @@ import {
   Info,
   Loader2,
   Motorbike,
+  Navigation,
+  Play,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
@@ -67,6 +69,8 @@ type Props = {
   onTrip: (trip: Trip | null) => void;
   onHazard: (hazard: MapHazard) => void;
   onDestination: (place: TripPoint) => void;
+  /** Follows the user along this trip, or only shows how that looks */
+  onStart: (trip: Trip, to: TripPoint, preview: boolean) => void;
   onClose: () => void;
 };
 
@@ -78,6 +82,7 @@ export default function TripPanel({
   onTrip,
   onHazard,
   onDestination,
+  onStart,
   onClose,
 }: Props) {
   const { from, to } = ends;
@@ -94,6 +99,7 @@ export default function TripPanel({
           onTrip={onTrip}
           onHazard={onHazard}
           onDestination={onDestination}
+          onStart={onStart}
         />
       ) : (
         <p className="mt-3 text-[14px] text-body">
@@ -158,7 +164,11 @@ function Results({
   onTrip,
   onHazard,
   onDestination,
-}: { from: TripPoint; to: TripPoint } & Pick<Props, "onTrip" | "onHazard" | "onDestination">) {
+  onStart,
+}: { from: TripPoint; to: TripPoint } & Pick<
+  Props,
+  "onTrip" | "onHazard" | "onDestination" | "onStart"
+>) {
   // The first ends stay the same for as long as this component lives
   const [ends] = useState({ from, to });
   const { answers, retry } = useTrips(ends.from, ends.to);
@@ -222,6 +232,18 @@ function Results({
           </p>
         )}
         {trip && <Time trip={trip} />}
+        {trip && (
+          <div className="mt-4 flex gap-2 [&>*]:min-h-12 [&>*]:flex-1">
+            <button type="button" onClick={() => onStart(trip, ends.to, false)} className="btn btn-primary">
+              <Navigation size={17} aria-hidden="true" />
+              Start
+            </button>
+            <button type="button" onClick={() => onStart(trip, ends.to, true)} className="btn btn-secondary">
+              <Play size={16} aria-hidden="true" />
+              Preview
+            </button>
+          </div>
+        )}
       </div>
 
       <div role="group" aria-label="Show" className="mt-5 grid grid-cols-3 gap-1 rounded-xl bg-mist p-1">

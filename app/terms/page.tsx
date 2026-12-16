@@ -32,8 +32,9 @@ const SECTIONS: Section[] = [
       <ul>
         <li>Don&apos;t use the app while you are driving. Stop somewhere safe first, or ask a passenger.</li>
         <li>
-          If you want warnings while you drive, start them before you set off and leave your
-          phone in a holder. They can be late, wrong or missing, so always watch the road.
+          If you want directions and warnings while you drive, start them before you set off and
+          leave your phone in a holder. They can be late, wrong or missing, so always watch the
+          road.
         </li>
         <li>Don&apos;t put yourself or others at risk to report a hazard or take a photo.</li>
         <li>Always follow the road, traffic signs and the law, even when the app says something else.</li>

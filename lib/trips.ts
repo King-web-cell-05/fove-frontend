@@ -21,6 +21,21 @@ export type TripEnds = {
 
 export type WarningLevel = "NoWarning" | "Care" | "Danger";
 
+export type TurnKind =
+  | "Start"
+  | "Straight"
+  | "SlightLeft"
+  | "Left"
+  | "SharpLeft"
+  | "SlightRight"
+  | "Right"
+  | "SharpRight"
+  | "UTurn"
+  | "Roundabout"
+  | "Merge"
+  | "Ferry"
+  | "Arrive";
+
 export type Trip = {
   mode: TripMode;
   minutes: number;
@@ -31,7 +46,8 @@ export type Trip = {
   shape: string;
   /** Each with a spot about halfway along it */
   roads: { name: string; km: number; latitude: number; longitude: number }[];
-  steps: { text: string; km: number }[];
+  /** `shapeIndex` is the point of the decoded shape where the step starts */
+  steps: { text: string; km: number; minutes: number; shapeIndex: number; turn: TurnKind }[];
   hazards: { atKm: number; hazard: MapHazard }[];
   weather: {
     atKm: number;

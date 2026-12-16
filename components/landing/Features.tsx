@@ -1,9 +1,10 @@
 import {
   Camera,
-  ChartNoAxesCombined,
   Check,
   ClipboardCheck,
+  CornerUpRight,
   Map,
+  Navigation,
 } from "lucide-react";
 
 const categories = [
@@ -14,21 +15,9 @@ const categories = [
   "Obstructions",
 ];
 
-const severities = [
-  { label: "Low", color: "bg-success" },
-  { label: "Moderate", color: "bg-warning" },
-  { label: "High", color: "bg-danger" },
-  { label: "Critical", color: "bg-[#9f3427]" },
-];
-
 const stages = ["Submitted", "Under review", "Verified", "Resolved"];
 
 const upcoming = [
-  {
-    title: "Updates and notifications",
-    description: "Hear when the status of a report you submitted changes.",
-    tag: "Planned",
-  },
   {
     title: "AI-assisted analysis",
     description:
@@ -107,22 +96,33 @@ function Stages() {
   );
 }
 
-function SeverityScale() {
+/** What the screen looks like on the road, not a real trip */
+function NextTurn() {
   return (
-    <ul className="grid grid-cols-4 gap-1.5">
-      {severities.map((s) => (
-        <li key={s.label}>
-          <span aria-hidden="true" className={`block h-1.5 rounded-sm ${s.color}`} />
-          <span className="mt-2.5 block text-[12px] font-medium text-body sm:text-[13px]">
-            {s.label}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <div className="max-w-[340px] rounded-xl bg-night p-4 text-white" aria-hidden="true">
+      <div className="flex items-center gap-3.5">
+        <CornerUpRight size={34} strokeWidth={2.4} className="shrink-0 text-lime" />
+        <div>
+          <p className="text-[21px] font-semibold leading-none">300 m</p>
+          <p className="mt-1.5 text-[14px] text-white/85">Turn right</p>
+        </div>
+      </div>
+      <p className="mt-3.5 flex items-center gap-2.5 border-t border-white/15 pt-3 text-[14px] font-semibold">
+        <span className="h-2.5 w-2.5 rounded-full bg-danger" />
+        Verified pothole in 400 m
+      </p>
+    </div>
   );
 }
 
 const features = [
+  {
+    icon: Navigation,
+    title: "Navigation that knows the road",
+    description:
+      "Follow your trip live, turn by turn. You hear a warning before each reported hazard on your way, and see your speed, pace and arrival time.",
+    detail: <NextTurn />,
+  },
   {
     icon: Camera,
     title: "Road hazard reporting",
@@ -141,15 +141,8 @@ const features = [
     icon: ClipboardCheck,
     title: "Hazard verification",
     description:
-      "Authorised reviewers examine the evidence and move each report through clear stages.",
+      "Our team checks the evidence and moves each report through clear stages. You get an email when yours is verified.",
     detail: <Stages />,
-  },
-  {
-    icon: ChartNoAxesCombined,
-    title: "Road intelligence",
-    description:
-      "Transparent priority rules and summaries show which hazards need attention first.",
-    detail: <SeverityScale />,
   },
 ];
 

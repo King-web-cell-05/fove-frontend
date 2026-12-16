@@ -50,10 +50,11 @@ const SECTIONS: Section[] = [
           your permission back in your browser settings.
         </p>
         <p>
-          If you start warnings while you drive, your browser checks your location all the time
-          until you press Stop, leave the page or lock your phone. Your phone works out which
-          hazards are ahead. Our server only gets an area of several kilometres around you, to
-          send the hazards in it.
+          If you start a trip, your browser checks your location all the time until you arrive,
+          press Stop, leave the page or lock your phone. Your device works out the turns,
+          warnings, speed and other trip numbers itself, and we don&apos;t receive them. Our
+          server gets an area of several kilometres around you, to send the hazards in it. If you
+          leave the route, it also gets your position at that moment to find a new route.
         </p>
         <p>
           We don&apos;t follow you in the background, and we don&apos;t save your live

@@ -13,6 +13,7 @@ import {
 } from "react-leaflet";
 import Supercluster from "supercluster";
 import MapFrame from "./MapFrame";
+import Traveller, { type Travel } from "./Traveller";
 import { pin, type Position } from "@/components/reports/HazardMap";
 import { SEVERITY_PIN, STAGE_LABELS, type MapHazard, type MapView } from "@/lib/map";
 
@@ -30,8 +31,14 @@ type Props = {
   /** A spot the user tapped that is not a hazard */
   place: Position | null;
   me: (Position & { accuracy?: number }) | null;
-  /** Keeps `me` in the middle of the map, for driving */
+  /** Where the user is on a trip that is going on now. Shown as an arrow. */
+  travel: Travel | null;
+  /** Moves the map with the arrow */
   follow: boolean;
+  /** The user moved the map away from the arrow */
+  onLeave: () => void;
+  /** The last point of the route that was passed */
+  passedIndex: number;
   /** Moves the map here once. `onView` then reports the new area. */
   goTo: Position | null;
   /** A trip to draw. A new array moves the map to show all of it. */
@@ -89,11 +96,9 @@ function MapEvents({
   goTo,
   route,
   selected,
-  me,
-  follow,
   onView,
   onPlace,
-}: Pick<Props, "goTo" | "route" | "selected" | "me" | "follow" | "onView" | "onPlace">) {
+}: Pick<Props, "goTo" | "route" | "selected" | "onView" | "onPlace">) {
   const map = useMap();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useMapEvents({
@@ -117,12 +122,6 @@ function MapEvents({
   useEffect(() => {
     if (selected) keepClear(map, selected);
   }, [map, selected]);
-
-  useEffect(() => {
-    if (follow && me) {
-      map.setView([me.latitude, me.longitude], Math.max(16, map.getZoom()), { animate: false });
-    }
-  }, [map, follow, me]);
 
   // Last, so that it reports the position after the moves above
   useEffect(() => {
@@ -237,7 +236,10 @@ export default function LiveMap({
   selected,
   place,
   me,
+  travel,
   follow,
+  onLeave,
+  passedIndex,
   goTo,
   route,
   onFoot,
@@ -260,10 +262,9 @@ export default function LiveMap({
       <ZoomControl position="bottomright" />
       <MapEvents
         goTo={goTo}
-        route={route}
+        // On the way, the map follows the arrow instead of showing the whole trip
+        route={travel ? null : route}
         selected={selected}
-        me={me}
-        follow={follow}
         onView={onView}
         onPlace={onPlace}
       />
@@ -285,12 +286,19 @@ export default function LiveMap({
               dashArray: onFoot ? "1 9" : undefined,
             }}
           />
+          {travel && passedIndex > 0 && (
+            <Polyline
+              positions={route.slice(0, passedIndex + 1)}
+              interactive={false}
+              pathOptions={{ color: "#9fb0a5", weight: 6 }}
+            />
+          )}
         </>
       )}
       {view && (
         <Pins hazards={hazards} view={view} selectedId={selectedId} onSelect={onSelect} />
       )}
-      {start && (
+      {start && !travel && (
         <Marker
           position={[start.latitude, start.longitude]}
           icon={startIcon}
@@ -314,7 +322,8 @@ export default function LiveMap({
           keyboard={false}
         />
       )}
-      {me?.accuracy && (
+      {travel && <Traveller travel={travel} follow={follow} onLeave={onLeave} />}
+      {!travel && me?.accuracy && (
         <Circle
           center={[me.latitude, me.longitude]}
           radius={me.accuracy}
@@ -322,7 +331,7 @@ export default function LiveMap({
           pathOptions={{ color: "#1d5fd0", weight: 1, fillOpacity: 0.1 }}
         />
       )}
-      {me && (
+      {!travel && me && (
         <CircleMarker
           center={[me.latitude, me.longitude]}
           radius={8}
