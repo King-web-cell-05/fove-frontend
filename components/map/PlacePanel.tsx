@@ -12,6 +12,7 @@ import { useLoad } from "@/lib/useLoad";
 import Panel from "./Panel";
 import NamedPhotos from "./NamedPhotos";
 import PlacePhotos from "./PlacePhotos";
+import StillThere from "./StillThere";
 import RoadReport, { RADIUS_KM, useNearbyHazards } from "./RoadReport";
 import {
   DrivingAdvice,
@@ -30,6 +31,8 @@ type Props = {
   place?: { name: string; detail: string };
   onHazard: (hazard: MapHazard) => void;
   onDirections: (to: TripPoint) => void;
+  /** Called after the user said whether the hazard is still there */
+  onConfirmed: () => void;
   onClose: () => void;
 };
 
@@ -70,6 +73,7 @@ function CoveredPlace({
   place,
   onHazard,
   onDirections,
+  onConfirmed,
   onClose,
 }: Props) {
   const { latitude, longitude } = position;
@@ -97,6 +101,11 @@ function CoveredPlace({
       onClose={onClose}
     >
       {hazard && <HazardFacts hazard={hazard} />}
+      {hazard && hazard.stage !== "Resolved" && (
+        <div className="mt-4 border-t border-line pt-4">
+          <StillThere hazard={hazard} onSaved={onConfirmed} />
+        </div>
+      )}
 
       <div className="mt-4 flex gap-2 [&>*]:min-h-11 [&>*]:flex-1 [&>*]:px-3">
         <button
@@ -222,6 +231,9 @@ function HazardFacts({ hazard }: { hazard: MapHazard }) {
     ["Status", STAGE_LABELS[hazard.stage]],
     ...(hazard.roadName ? [["Road", hazard.roadName] as [string, ReactNode]] : []),
     ["Reported", formatDate(hazard.reportedAt, true)],
+    ...(hazard.reportCount > 1
+      ? [["Reports", `${hazard.reportCount} people`] as [string, ReactNode]]
+      : []),
   ];
 
   return (

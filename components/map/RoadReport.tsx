@@ -117,6 +117,7 @@ export default function RoadReport({ nearby, currentId, onSelect }: Props) {
                   </span>
                   <span className="block text-[13px] text-muted">
                     {hazard.severity}. {STAGE_LABELS[hazard.stage]}.{" "}
+                    {hazard.reportCount > 1 && `${hazard.reportCount} reports. `}
                     {formatDate(hazard.reportedAt)}
                   </span>
                 </span>

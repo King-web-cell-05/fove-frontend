@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Loader2, LocateFixed, Navigation, Plus } from "lucide-react";
+import { BellRing, Loader2, LocateFixed, Navigation, Plus } from "lucide-react";
 import AppShell from "@/components/dashboard/AppShell";
 import { Loading } from "@/components/dashboard/Notices";
 import type { Position } from "@/components/reports/HazardMap";
@@ -26,10 +26,12 @@ import {
   type TripPoint,
 } from "@/lib/trips";
 import { useLoad } from "@/lib/useLoad";
+import { DriveDisplay, DriveIntro, DriveSummary } from "./DriveMode";
 import FilterPanel from "./FilterPanel";
 import PlacePanel from "./PlacePanel";
 import PlaceSearch from "./PlaceSearch";
 import TripPanel from "./TripPanel";
+import { say, useDrive } from "./useDrive";
 
 const LiveMap = dynamic(() => import("./LiveMap"), {
   ssr: false,
@@ -67,10 +69,17 @@ export default function MapHome() {
   const [locating, setLocating] = useState(false);
   const [locationProblem, setLocationProblem] = useState<string | null>(null);
 
+  /** Warnings while driving: the explanation, the drive itself, then the questions */
+  const [driveStep, setDriveStep] = useState<"intro" | "driving" | "summary" | null>(null);
+  const [voice, setVoice] = useState(true);
+  const [passed, setPassed] = useState<MapHazard[]>([]);
+  const driving = driveStep === "driving";
+
   const load = useCallback(
+    // The map moves every second while driving, and the drive loads its own hazards
     async (): Promise<ApiResult<HazardPage | null>> =>
-      view ? getHazards(view, filters) : NOT_READY,
-    [view, filters]
+      view && !driving ? getHazards(view, filters) : NOT_READY,
+    [view, filters, driving]
   );
   const { data, error, retry } = useLoad(load);
 
@@ -103,6 +112,37 @@ export default function MapHome() {
     });
     return () => clearTimeout(timer);
   }, []);
+
+  const drive = useDrive(
+    driving,
+    route,
+    voice,
+    (hazard) =>
+      setPassed((old) =>
+        old.length >= 5 || old.some(({ id }) => id === hazard.id) ? old : [...old, hazard]
+      ),
+    () => {
+      setDriveStep(null);
+      setLocationProblem(
+        "Location access is off. Allow it in your browser settings to get warnings."
+      );
+    }
+  );
+
+  // Leaving the page ends the drive. It must not start again by itself.
+  useEffect(() => () => setDriveStep(null), []);
+
+  function startDrive() {
+    if (!navigator.geolocation) {
+      setDriveStep(null);
+      setLocationProblem("This browser can't share your location.");
+      return;
+    }
+    // Phones only allow speech later if the first words follow a press
+    if (voice) say("Warnings are on. Drive safely.");
+    setPassed([]);
+    setDriveStep("driving");
+  }
 
   function showPlace(place: Place) {
     const position = { latitude: place.latitude, longitude: place.longitude };
@@ -184,12 +224,13 @@ export default function MapHome() {
     <AppShell fullScreen>
       <h1 className="sr-only">Road hazard map</h1>
       <LiveMap
-        hazards={data?.hazards ?? []}
+        hazards={driving ? drive.hazards : (data?.hazards ?? [])}
         view={view}
         selectedId={selected?.hazard?.id ?? null}
         selected={selected?.position ?? null}
         place={selected && !selected.hazard && selected.position !== me ? selected.position : null}
-        me={me}
+        me={driving ? drive.me : me}
+        follow={driving}
         goTo={goTo}
         route={route}
         onFoot={trip?.mode === "Walk"}
@@ -198,14 +239,21 @@ export default function MapHome() {
         end={ends?.to ?? null}
         onStart={startFrom}
         onSelect={(hazard) =>
-          picking ? startFrom(hazard) : setSelected({ position: hazard, hazard })
+          driving
+            ? undefined
+            : picking ? startFrom(hazard) : setSelected({ position: hazard, hazard })
         }
         onPlace={(position) =>
-          picking ? startFrom(position) : setSelected({ position })
+          driving
+            ? undefined
+            : picking ? startFrom(position) : setSelected({ position })
         }
       />
 
-      <div className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[380px] [&>*]:pointer-events-auto">
+      <div
+        hidden={driving}
+        className="pointer-events-none absolute left-3 right-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-4 sm:right-auto sm:top-4 sm:w-[380px] [&>*]:pointer-events-auto [&[hidden]]:hidden"
+      >
         {!ends && (
           <div className="relative z-10 flex w-full gap-2">
             <PlaceSearch onPick={showPlace} className="min-w-0 flex-1" />
@@ -234,6 +282,19 @@ export default function MapHome() {
               <LocateFixed size={16} aria-hidden="true" />
             )}
             {locating ? "Finding you…" : "Near me"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelected(null);
+              setPicking(false);
+              setLocationProblem(null);
+              setDriveStep("intro");
+            }}
+            className="btn min-h-11 bg-canvas px-4 text-brand shadow-[0_2px_12px_rgb(11_42_29/20%)] hover:bg-white"
+          >
+            <BellRing size={16} aria-hidden="true" />
+            Drive
           </button>
         </div>
 
@@ -285,7 +346,7 @@ export default function MapHome() {
         </div>
       </div>
 
-      {!selected && !ends && (
+      {!selected && !ends && !driveStep && (
         <Link
           href="/reports/new"
           className="btn btn-primary absolute bottom-8 left-3 z-10 shadow-[0_4px_18px_rgb(11_42_29/35%)] sm:left-4"
@@ -299,7 +360,7 @@ export default function MapHome() {
         <TripPanel
           ends={ends}
           onChange={changeEnds}
-          hidden={selected !== null || picking}
+          hidden={selected !== null || picking || driveStep !== null}
           onPickStart={() => setPicking(true)}
           onTrip={setTrip}
           onHazard={(hazard) => {
@@ -314,7 +375,29 @@ export default function MapHome() {
         />
       )}
 
-      {selected && (
+      {driveStep === "intro" && (
+        <DriveIntro
+          onRoute={route !== null}
+          onStart={startDrive}
+          onClose={() => setDriveStep(null)}
+        />
+      )}
+      {driving && (
+        <DriveDisplay
+          drive={drive}
+          voice={voice}
+          onVoice={setVoice}
+          onStop={() => {
+            setMe(drive.me);
+            setDriveStep(passed.length > 0 ? "summary" : null);
+          }}
+        />
+      )}
+      {driveStep === "summary" && (
+        <DriveSummary passed={passed} onSaved={retry} onClose={() => setDriveStep(null)} />
+      )}
+
+      {selected && !driveStep && (
         <PlacePanel
           key={
             selected.hazard?.id ??
@@ -328,6 +411,7 @@ export default function MapHome() {
             setSelected({ position: hazard, hazard });
           }}
           onDirections={openTrip}
+          onConfirmed={retry}
           onClose={() => setSelected(null)}
         />
       )}

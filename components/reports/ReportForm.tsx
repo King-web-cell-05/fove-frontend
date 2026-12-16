@@ -1,12 +1,14 @@
 "use client";
 
-import { startTransition, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import AppShell from "@/components/dashboard/AppShell";
 import { ErrorNotice, Loading } from "@/components/dashboard/Notices";
 import { getCurrentUser } from "@/lib/auth";
+import { getSameHazards, type SameHazard as Match } from "@/lib/map";
+import { getPlaceName, readHash } from "@/lib/places";
 import {
   createReport,
   getCategories,
@@ -20,7 +22,9 @@ import {
 import { useLoad } from "@/lib/useLoad";
 import { FieldError, inputClass, labelClass } from "./fields";
 import LocationPicker from "./LocationPicker";
+import type { Position } from "./HazardMap";
 import { AddPhotosButton, PhotoPreview } from "./photos";
+import SameHazard from "./SameHazard";
 
 // Top to bottom, so the first error on the page gets the focus.
 // Each name is also the id of its input.
@@ -29,8 +33,7 @@ const FIELDS = [
   "categoryId",
   "severity",
   "description",
-  "latitude",
-  "longitude",
+  "location",
   "roadName",
 ] as const;
 
@@ -42,22 +45,35 @@ async function loadForm() {
   return user.ok ? getCategories() : user;
 }
 
-function parseCoordinate(text: string) {
-  const value = text.trim();
-  return /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : null;
+function locationError(position: Position | null) {
+  if (!position) return "Search for the place, use your location or tap the map.";
+  const { latitude, longitude } = position;
+  const { south, north, west, east } = REPORT_AREA;
+  if (latitude < south || latitude > north || longitude < west || longitude > east) {
+    return "Choose a place in Nigeria.";
+  }
 }
 
-function coordinateError(text: string, min: number, max: number) {
-  if (!text.trim()) return "Choose a location on the map or type it here.";
-  const value = parseCoordinate(text);
-  if (value === null) return "Enter a number such as 6.5244.";
-  if (value < min || value > max) return "Choose a location in Nigeria.";
-}
+/** The road or area under the pin. Waits a moment, because the pin may still move. */
+function usePlaceName(position: Position | null) {
+  const [found, setFound] = useState<{ at: Position; name: string; detail: string } | null>(null);
 
-/** The map opens this page as /reports/new#6.524400,3.379200 */
-function startingPoint() {
-  const match = /^#(-?\d+\.\d+),(-?\d+\.\d+)$/.exec(window.location.hash);
-  return { latitude: match?.[1] ?? "", longitude: match?.[2] ?? "" };
+  useEffect(() => {
+    if (!position || locationError(position)) return;
+    let current = true;
+    const timer = setTimeout(async () => {
+      const res = await getPlaceName(position);
+      if (current && res.ok && res.data.name) {
+        setFound({ at: position, name: res.data.name, detail: res.data.detail ?? "" });
+      }
+    }, 600);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [position]);
+
+  return found?.at === position ? found : null;
 }
 
 /**
@@ -117,9 +133,8 @@ function Form({ categories, onSent }: FormProps) {
   const [severity, setSeverity] = useState<Severity | null>(null);
   const [description, setDescription] = useState("");
   // Safe to read here: this form only appears in the browser, after loading
-  const [start] = useState(startingPoint);
-  const [latitude, setLatitude] = useState(start.latitude);
-  const [longitude, setLongitude] = useState(start.longitude);
+  const [position, setPosition] = useState<Position | null>(readHash);
+  const place = usePlaceName(position);
   const [roadName, setRoadName] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [failure, setFailure] = useState<{ status: number; message: string } | null>(null);
@@ -127,13 +142,8 @@ function Form({ categories, onSent }: FormProps) {
   const [photoProblem, setPhotoProblem] = useState<string | null>(null);
   /** What is happening right now, or null when idle */
   const [progress, setProgress] = useState<string | null>(null);
-
-  const lat = parseCoordinate(latitude);
-  const lng = parseCoordinate(longitude);
-  const position =
-    lat !== null && lng !== null && Math.abs(lat) <= 85 && Math.abs(lng) <= 180
-      ? { latitude: lat, longitude: lng }
-      : null;
+  /** Known hazards that may be the same one. The user has to choose first. */
+  const [matches, setMatches] = useState<Match[] | null>(null);
 
   const clear = (...fields: (keyof Errors)[]) =>
     setErrors((old) => ({
@@ -142,10 +152,7 @@ function Form({ categories, onSent }: FormProps) {
     }));
 
   function validate(): Errors {
-    const found: Errors = {
-      latitude: coordinateError(latitude, REPORT_AREA.south, REPORT_AREA.north),
-      longitude: coordinateError(longitude, REPORT_AREA.west, REPORT_AREA.east),
-    };
+    const found: Errors = { location: locationError(position) };
     if (title.trim().length < 5) found.title = "Use at least 5 characters.";
     if (!categoryId) found.categoryId = "Choose a category.";
     if (!severity) found.severity = "Choose how severe the hazard is.";
@@ -163,7 +170,25 @@ function Form({ categories, onSent }: FormProps) {
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setFailure(null);
-    if (showErrors(validate()) || !severity || lat === null || lng === null) return;
+    if (showErrors(validate()) || !position) return;
+
+    setProgress("Checking for the same hazard…");
+    // If this check fails, the report still matters more than a duplicate
+    const same = await getSameHazards(position, Number(categoryId));
+    if (same.ok && same.data.length > 0) {
+      setProgress(null);
+      setMatches(same.data);
+      return;
+    }
+    await send();
+  }
+
+  async function send(hazardId?: string) {
+    setFailure(null);
+    if (showErrors(validate()) || !severity || !position) {
+      setMatches(null);
+      return;
+    }
 
     setProgress("Submitting…");
     const res = await createReport({
@@ -172,8 +197,9 @@ function Form({ categories, onSent }: FormProps) {
       categoryId: Number(categoryId),
       severity,
       roadName: roadName.trim(),
-      latitude: lat,
-      longitude: lng,
+      latitude: position.latitude,
+      longitude: position.longitude,
+      hazardId,
     });
 
     if (res.ok) {
@@ -190,8 +216,12 @@ function Form({ categories, onSent }: FormProps) {
     }
 
     setProgress(null);
+    setMatches(null);
     setFailure({ status: res.status, message: res.message });
-    if (res.fieldErrors) showErrors(res.fieldErrors);
+    if (res.fieldErrors) {
+      const { latitude, longitude, ...others } = res.fieldErrors;
+      showErrors({ ...others, location: latitude ?? longitude });
+    }
   }
 
   return (
@@ -225,6 +255,7 @@ function Form({ categories, onSent }: FormProps) {
           value={categoryId}
           onChange={(event) => {
             setCategoryId(event.target.value);
+            setMatches(null);
             clear("categoryId");
           }}
           aria-invalid={Boolean(errors.categoryId)}
@@ -299,14 +330,17 @@ function Form({ categories, onSent }: FormProps) {
       </div>
 
       <LocationPicker
-        latitude={latitude}
-        longitude={longitude}
         position={position}
-        errors={errors}
-        onChange={(nextLatitude, nextLongitude) => {
-          setLatitude(nextLatitude);
-          setLongitude(nextLongitude);
-          clear("latitude", "longitude");
+        near={place && [place.name, place.detail].filter(Boolean).join(", ")}
+        error={errors.location}
+        onChange={({ latitude, longitude }) => {
+          // Six decimals is about 10 cm, which is more than enough
+          setPosition({
+            latitude: Number(latitude.toFixed(6)),
+            longitude: Number(longitude.toFixed(6)),
+          });
+          setMatches(null);
+          clear("location");
         }}
       />
 
@@ -329,6 +363,15 @@ function Form({ categories, onSent }: FormProps) {
           className={inputClass(errors.roadName)}
         />
         <FieldError id="roadName-error" message={errors.roadName} />
+        {place && !roadName.trim() && (
+          <button
+            type="button"
+            onClick={() => setRoadName(place.name.slice(0, 200))}
+            className="mt-1 min-h-10 text-left text-[14px] font-semibold text-brand underline underline-offset-4"
+          >
+            Use “{place.name}”
+          </button>
+        )}
       </div>
 
       <fieldset>
@@ -384,14 +427,24 @@ function Form({ categories, onSent }: FormProps) {
         )}
         {failure && failure.status !== 401 && <ErrorNotice message={failure.message} />}
 
-        <button
-          type="submit"
-          disabled={progress !== null}
-          className="btn btn-primary w-full sm:w-auto"
-        >
-          {progress && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
-          {progress ?? "Submit report"}
-        </button>
+        {matches && (
+          <SameHazard
+            matches={matches}
+            busy={progress !== null}
+            onJoin={send}
+            onDifferent={() => send()}
+          />
+        )}
+        {(!matches || progress) && (
+          <button
+            type="submit"
+            disabled={progress !== null}
+            className={`btn btn-primary w-full sm:w-auto ${matches ? "mt-5" : ""}`}
+          >
+            {progress && <Loader2 size={17} className="animate-spin" aria-hidden="true" />}
+            {progress ?? "Submit report"}
+          </button>
+        )}
       </div>
     </form>
   );

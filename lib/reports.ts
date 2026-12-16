@@ -61,6 +61,8 @@ export type CreateReportPayload = {
   roadName: string;
   latitude: number;
   longitude: number;
+  /** Adds the report to a hazard that is already known */
+  hazardId?: string;
 };
 
 export const getCategories = () =>

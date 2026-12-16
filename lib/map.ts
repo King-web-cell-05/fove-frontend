@@ -15,7 +15,21 @@ export type MapHazard = {
   reportedAt: string;
   /** Only set on hazards the signed-in user reported */
   ownReportId: string | null;
+  reportCount: number;
+  /** How many people said that it is still there, or that it is fixed */
+  stillThere: number;
+  gone: number;
+  /** Enough people say it is fixed to doubt it. Our team has not confirmed it. */
+  mayBeFixed: boolean;
+  /** True for "still there", null when the user has not answered */
+  myAnswer: boolean | null;
 };
+
+/** A hazard that may be the one someone is about to report */
+export type SameHazard = Pick<
+  MapHazard,
+  "id" | "category" | "severity" | "stage" | "roadName" | "reportedAt" | "ownReportId" | "reportCount"
+> & { distanceMetres: number };
 
 export type Area = { south: number; west: number; north: number; east: number };
 
@@ -61,6 +75,22 @@ export function getHazards(area: Area, filters?: MapFilters) {
   }
   return request<HazardPage>("GET", `/api/hazards?${query}`);
 }
+
+export const getSameHazards = (
+  { latitude, longitude }: { latitude: number; longitude: number },
+  categoryId: number
+) =>
+  request<SameHazard[]>(
+    "GET",
+    `/api/hazards/same?latitude=${latitude}&longitude=${longitude}&categoryId=${categoryId}`
+  );
+
+export const confirmHazard = (id: string, stillThere: boolean) =>
+  request<{ stillThere: number; gone: number; mayBeFixed: boolean }>(
+    "POST",
+    `/api/hazards/${encodeURIComponent(id)}/confirmation`,
+    { stillThere }
+  );
 
 export type Condition =
   | "Clear"

@@ -4,8 +4,10 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { Loader2, LocateFixed } from "lucide-react";
 import { Loading } from "@/components/dashboard/Notices";
-import { findMe } from "@/lib/location";
-import { FieldError, inputClass, labelClass } from "./fields";
+import PlaceSearch from "@/components/map/PlaceSearch";
+import { findMe, formatAccuracy } from "@/lib/location";
+import type { Place } from "@/lib/places";
+import { FieldError, labelClass } from "./fields";
 import type { Position } from "./HazardMap";
 
 const HazardMap = dynamic(() => import("./HazardMap"), {
@@ -18,30 +20,30 @@ const HazardMap = dynamic(() => import("./HazardMap"), {
 });
 
 type Props = {
-  // Kept as text so that people can type freely
-  latitude: string;
-  longitude: string;
   position: Position | null;
-  errors: { latitude?: string; longitude?: string };
-  onChange: (latitude: string, longitude: string) => void;
+  /** The road or area under the pin, once it is known */
+  near: string | null;
+  error?: string;
+  onChange: (position: Position) => void;
 };
 
-const OTHER_WAYS = "Choose a point on the map or type the coordinates.";
-
-export default function LocationPicker({
-  latitude,
-  longitude,
-  position,
-  errors,
-  onChange,
-}: Props) {
+export default function LocationPicker({ position, near, error, onChange }: Props) {
   const [locating, setLocating] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [focus, setFocus] = useState<Position | null>(null);
 
-  // Six decimals is about 10 cm, which is more than enough
-  const pick = (next: Position) =>
-    onChange(next.latitude.toFixed(6), next.longitude.toFixed(6));
+  function moveTo(next: Position, text: string) {
+    setFocus(next);
+    onChange(next);
+    setMessage(text);
+  }
+
+  function pickPlace({ name, latitude, longitude }: Place) {
+    moveTo(
+      { latitude, longitude },
+      `The pin is in the middle of ${name}. Now drag it, or tap the map, to the exact spot of the hazard.`
+    );
+  }
 
   async function locate() {
     setLocating(true);
@@ -50,28 +52,32 @@ export default function LocationPicker({
     setLocating(false);
 
     if (!found.ok) {
-      setMessage(`${found.message} ${OTHER_WAYS}`);
+      setMessage(`${found.message} Search for the place instead, or tap it on the map.`);
       return;
     }
-
-    const metres = Math.max(1, Math.round(found.accuracy));
-    setFocus(found.position);
-    pick(found.position);
-    setMessage(
-      `Found you to within about ${metres.toLocaleString("en-NG")} m. Drag the pin if the hazard is somewhere else.`
+    moveTo(
+      found.position,
+      `Found you to within about ${formatAccuracy(found.accuracy)}. Drag the pin if the hazard is somewhere else.`
     );
   }
 
   return (
     <fieldset>
-      <legend className={labelClass}>Location</legend>
+      <legend className={labelClass}>Where is the hazard?</legend>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+        <PlaceSearch
+          inputId="location"
+          inline
+          placeholder="Search a road, area or landmark"
+          onPick={pickPlace}
+          className="min-w-0 sm:flex-1"
+        />
         <button
           type="button"
           onClick={locate}
           disabled={locating}
-          className="btn btn-secondary min-h-11 px-4"
+          className="btn btn-secondary min-h-12 px-4"
         >
           {locating ? (
             <Loader2 size={16} className="animate-spin" aria-hidden="true" />
@@ -80,53 +86,30 @@ export default function LocationPicker({
           )}
           {locating ? "Finding you…" : "Use my location"}
         </button>
-        <p className="text-[14px] text-muted">or choose a point on the map</p>
+      </div>
+      <div role="alert">
+        <FieldError id="location-error" message={error} />
       </div>
 
-      <p role="status" className={message ? "mt-3 text-[14px] text-body" : "sr-only"}>
-        {message}
+      <p role="status" className="mt-3 text-[14px] text-body">
+        {message ?? "You can also tap the exact spot on the map."}
       </p>
 
-      <div className="mt-4 h-[340px] overflow-hidden rounded-xl border border-[#c9d5c7]">
-        <HazardMap position={position} focus={focus} onPick={pick} />
+      <div className="mt-3 h-[340px] overflow-hidden rounded-xl border border-[#c9d5c7]">
+        <HazardMap
+          position={position}
+          focus={focus}
+          onPick={(next) => {
+            setMessage("Pin placed. Drag it if it is not exactly right.");
+            onChange(next);
+          }}
+        />
       </div>
-
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label htmlFor="latitude" className={labelClass}>
-            Latitude
-          </label>
-          <input
-            id="latitude"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="6.524400"
-            value={latitude}
-            onChange={(event) => onChange(event.target.value, longitude)}
-            aria-invalid={Boolean(errors.latitude)}
-            aria-describedby={errors.latitude ? "latitude-error" : undefined}
-            className={inputClass(errors.latitude)}
-          />
-          <FieldError id="latitude-error" message={errors.latitude} />
-        </div>
-        <div>
-          <label htmlFor="longitude" className={labelClass}>
-            Longitude
-          </label>
-          <input
-            id="longitude"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="3.379200"
-            value={longitude}
-            onChange={(event) => onChange(latitude, event.target.value)}
-            aria-invalid={Boolean(errors.longitude)}
-            aria-describedby={errors.longitude ? "longitude-error" : undefined}
-            className={inputClass(errors.longitude)}
-          />
-          <FieldError id="longitude-error" message={errors.longitude} />
-        </div>
-      </div>
+      {position && near && (
+        <p role="status" className="mt-2.5 text-[14px] text-body">
+          Pin near <span className="font-semibold text-ink">{near}</span>
+        </p>
+      )}
     </fieldset>
   );
 }

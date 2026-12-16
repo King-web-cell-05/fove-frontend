@@ -24,6 +24,11 @@ const STAGES: Record<ReviewStage, { label: string; count: keyof ReviewCounts; em
     count: "waiting",
     empty: "Nothing is waiting. New reports show up here.",
   },
+  MaybeFixed: {
+    label: "Maybe fixed",
+    count: "maybeFixed",
+    empty: "No hazard has been called fixed by three or more people.",
+  },
   Verified: { label: "Verified", count: "verified", empty: "No verified hazards yet." },
   Resolved: { label: "Resolved", count: "resolved", empty: "No resolved hazards yet." },
   Rejected: { label: "Rejected", count: "rejected", empty: "No rejected reports." },
@@ -45,7 +50,7 @@ export default function ReviewQueue() {
       <div
         role="group"
         aria-label="Show"
-        className="mt-8 grid grid-cols-2 gap-1 rounded-xl bg-mist p-1 sm:grid-cols-4"
+        className="mt-8 grid grid-cols-2 gap-1 rounded-xl bg-mist p-1 sm:grid-cols-5"
       >
         {REVIEW_STAGES.map((name) => (
           <button
@@ -114,6 +119,7 @@ function Queue({ stage }: { stage: ReviewStage }) {
                       hazard.category,
                       `${hazard.severity} severity`,
                       hazard.roadName,
+                      hazard.reportCount > 1 && `${hazard.reportCount} people reported it`,
                       formatDate(hazard.createdAt),
                     ]
                       .filter(Boolean)

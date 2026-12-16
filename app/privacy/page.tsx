@@ -25,6 +25,10 @@ const SECTIONS: Section[] = [
           such as the camera and the place where they were taken.
         </li>
         <li>
+          <strong>Your answers:</strong> whether you said that a hazard is still there or
+          fixed, and when.
+        </li>
+        <li>
           <strong>Report history:</strong> each status change, when it happened and who made it.
         </li>
         <li>
@@ -44,6 +48,12 @@ const SECTIONS: Section[] = [
           Your browser asks for your permission first. Once you have allowed it, your dashboard
           also uses it when you open it, to show the weather and hazards near you. You can take
           your permission back in your browser settings.
+        </p>
+        <p>
+          If you start warnings while you drive, your browser checks your location all the time
+          until you press Stop, leave the page or lock your phone. Your phone works out which
+          hazards are ahead. Our server only gets an area of several kilometres around you, to
+          send the hazards in it.
         </p>
         <p>
           We don&apos;t follow you in the background, and we don&apos;t save your live
@@ -83,7 +93,8 @@ const SECTIONS: Section[] = [
         <ul>
           <li>
             <strong>Other signed-in users</strong> see a hazard&apos;s place, road, category,
-            severity, status and date. They don&apos;t see your name, description or photos.
+            severity, status and date, how many people reported it, and how many say it is still
+            there or fixed. They don&apos;t see your name, description or photos.
           </li>
           <li>
             <strong>Our administrators</strong> see your name, email address and full reports,
@@ -102,8 +113,8 @@ const SECTIONS: Section[] = [
         <p>Some features need help from other companies and projects:</p>
         <ul>
           <li>
-            <strong>Brevo</strong> sends our emails and receives your name, your email address
-            and the message.
+            <strong>Brevo</strong> sends our emails, such as security codes and news about your
+            reports. It receives your name, your email address and the message.
           </li>
           <li>
             <strong>OpenStreetMap</strong> provides the map pictures. Your browser loads them

@@ -30,6 +30,8 @@ type Props = {
   /** A spot the user tapped that is not a hazard */
   place: Position | null;
   me: (Position & { accuracy?: number }) | null;
+  /** Keeps `me` in the middle of the map, for driving */
+  follow: boolean;
   /** Moves the map here once. `onView` then reports the new area. */
   goTo: Position | null;
   /** A trip to draw. A new array moves the map to show all of it. */
@@ -87,9 +89,11 @@ function MapEvents({
   goTo,
   route,
   selected,
+  me,
+  follow,
   onView,
   onPlace,
-}: Pick<Props, "goTo" | "route" | "selected" | "onView" | "onPlace">) {
+}: Pick<Props, "goTo" | "route" | "selected" | "me" | "follow" | "onView" | "onPlace">) {
   const map = useMap();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useMapEvents({
@@ -113,6 +117,12 @@ function MapEvents({
   useEffect(() => {
     if (selected) keepClear(map, selected);
   }, [map, selected]);
+
+  useEffect(() => {
+    if (follow && me) {
+      map.setView([me.latitude, me.longitude], Math.max(16, map.getZoom()), { animate: false });
+    }
+  }, [map, follow, me]);
 
   // Last, so that it reports the position after the moves above
   useEffect(() => {
@@ -227,6 +237,7 @@ export default function LiveMap({
   selected,
   place,
   me,
+  follow,
   goTo,
   route,
   onFoot,
@@ -247,7 +258,15 @@ export default function LiveMap({
       zoomControl={false}
     >
       <ZoomControl position="bottomright" />
-      <MapEvents goTo={goTo} route={route} selected={selected} onView={onView} onPlace={onPlace} />
+      <MapEvents
+        goTo={goTo}
+        route={route}
+        selected={selected}
+        me={me}
+        follow={follow}
+        onView={onView}
+        onPlace={onPlace}
+      />
 
       {route && (
         <>

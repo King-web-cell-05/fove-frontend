@@ -87,6 +87,9 @@ export default function HazardReview({ id }: { id: string }) {
 
           <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
             <div className="min-w-0 space-y-10">
+              {(hazard.reports.length > 1 || hazard.stillThere > 0 || hazard.gone > 0) && (
+                <Crowd hazard={hazard} />
+              )}
               {hazard.reports.map((report) => (
                 <Report key={report.id} hazardId={hazard.id} report={report} />
               ))}
@@ -134,7 +137,7 @@ function Decision({
 
   const corrected = categoryId !== hazard.categoryId || severity !== hazard.severity;
 
-  async function save(status: ReportStatus) {
+  async function save(status: ReportStatus, stillThere = false) {
     setSaving(true);
     setProblem(null);
     const res = await saveReview(hazard.id, {
@@ -142,11 +145,18 @@ function Decision({
       status,
       categoryId,
       severity,
+      stillThere,
     });
     setSaving(false);
 
     if (res.ok) {
-      onSaved(status === hazard.status ? "Your corrections were saved." : ACTIONS[status].done);
+      onSaved(
+        stillThere
+          ? "Saved. It stays open, and the answers that said it is fixed were cleared."
+          : status === hazard.status
+            ? "Your corrections were saved."
+            : ACTIONS[status].done
+      );
     } else {
       setProblem({ message: res.message, reload: res.status === 409 });
     }
@@ -212,6 +222,16 @@ function Decision({
       )}
 
       <div className="mt-5 space-y-2.5 border-t border-line pt-5">
+        {hazard.gone > 0 && hazard.nextStatuses.length > 0 && hazard.status !== "Rejected" && (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => save(hazard.status, true)}
+            className="btn btn-secondary w-full"
+          >
+            I checked, it is still there
+          </button>
+        )}
         {hazard.nextStatuses.map((status, index) => (
           <button
             key={status}
@@ -249,8 +269,37 @@ function Decision({
         </p>
       )}
       <p className="mt-4 text-[13px] text-muted">
-        The reporter sees the new status, but not your name.
+        Everyone who reported it sees the new status, but not your name. They get an email
+        when you verify, resolve or reject it, or when its repair starts.
       </p>
+    </section>
+  );
+}
+
+function Crowd({ hazard }: { hazard: ReviewDetails }) {
+  const { reports, stillThere, gone, mayBeFixed } = hazard;
+  return (
+    <section aria-labelledby="crowd-heading">
+      <h2 id="crowd-heading" className="text-[20px]">
+        What people say
+      </h2>
+      <dl className="mt-4 grid grid-cols-3 gap-2">
+        {[
+          ["Reports", reports.length],
+          ["Still there", stillThere],
+          ["Fixed", gone],
+        ].map(([label, count]) => (
+          <div key={label} className="rounded-lg bg-mist px-3.5 py-2.5">
+            <dt className="text-[13px] text-body">{label}</dt>
+            <dd className="text-[22px] font-semibold">{count}</dd>
+          </div>
+        ))}
+      </dl>
+      {mayBeFixed && (
+        <p className="mt-3 text-[14px] text-body">
+          Most people say it is fixed. Check it before you mark it as resolved.
+        </p>
+      )}
     </section>
   );
 }

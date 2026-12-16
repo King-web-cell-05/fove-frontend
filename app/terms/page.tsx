@@ -31,6 +31,10 @@ const SECTIONS: Section[] = [
     body: (
       <ul>
         <li>Don&apos;t use the app while you are driving. Stop somewhere safe first, or ask a passenger.</li>
+        <li>
+          If you want warnings while you drive, start them before you set off and leave your
+          phone in a holder. They can be late, wrong or missing, so always watch the road.
+        </li>
         <li>Don&apos;t put yourself or others at risk to report a hazard or take a photo.</li>
         <li>Always follow the road, traffic signs and the law, even when the app says something else.</li>
       </ul>
@@ -84,7 +88,10 @@ const SECTIONS: Section[] = [
       <>
         <p>When you send a report, you agree to:</p>
         <ul>
-          <li>report only what you saw yourself, as accurately as you can;</li>
+          <li>
+            report only what you saw yourself, as accurately as you can, also when you say that a
+            hazard is still there or fixed;
+          </li>
           <li>send only photos you took or may share;</li>
           <li>avoid showing faces, number plates or private property where you can;</li>
           <li>send nothing false, illegal, insulting or meant as advertising.</li>

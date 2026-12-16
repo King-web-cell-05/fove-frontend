@@ -5,13 +5,15 @@ import type { Paged, ReportDetails, ReportStatus, ReportSummary, Severity } from
 // This only decides what to show. The API checks the role on every request.
 export const isAdmin = (user: CurrentUser) => user.roles.includes("Admin");
 
-export const REVIEW_STAGES = ["Waiting", "Verified", "Resolved", "Rejected"] as const;
+export const REVIEW_STAGES = ["Waiting", "MaybeFixed", "Verified", "Resolved", "Rejected"] as const;
 export type ReviewStage = (typeof REVIEW_STAGES)[number];
 
-export type ReviewSummary = ReportSummary & { photoCount: number };
+export type ReviewSummary = ReportSummary & { photoCount: number; reportCount: number };
 
 export type ReviewCounts = {
   waiting: number;
+  /** Open, but enough people say that it is fixed */
+  maybeFixed: number;
   verified: number;
   resolved: number;
   rejected: number;
@@ -39,6 +41,10 @@ export type ReviewDetails = {
   }[];
   statusHistory: { status: ReportStatus; changedBy: string; changedAt: string }[];
   nextStatuses: ReportStatus[];
+  /** How many people said that it is still there, or that it is fixed */
+  stillThere: number;
+  gone: number;
+  mayBeFixed: boolean;
 };
 
 export type ReviewPayload = {
@@ -47,6 +53,8 @@ export type ReviewPayload = {
   status: ReportStatus;
   categoryId: number;
   severity: Severity;
+  /** The admin checked it: the people who said it is fixed were wrong */
+  stillThere?: boolean;
 };
 
 export type UserFilter = "all" | "verified" | "unverified";

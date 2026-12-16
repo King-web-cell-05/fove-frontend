@@ -12,6 +12,8 @@ type Props = {
   label?: string;
   placeholder?: string;
   initialText?: string;
+  /** Set by a form that moves the focus here or shows `<inputId>-error` */
+  inputId?: string;
   /** Pushes the page down instead of covering it, for use in a scrolling panel */
   inline?: boolean;
   className?: string;
@@ -23,6 +25,7 @@ export default function PlaceSearch({
   label,
   placeholder = "Search a place or road",
   initialText = "",
+  inputId,
   inline,
   className = "",
 }: Props) {
@@ -128,6 +131,8 @@ export default function PlaceSearch({
         )}
         <input
           ref={input}
+          id={inputId}
+          aria-describedby={inputId && `${inputId}-error`}
           type="text"
           role="combobox"
           aria-label={label ?? "Search for a place"}
