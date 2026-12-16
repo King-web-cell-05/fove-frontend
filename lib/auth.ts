@@ -40,6 +40,16 @@ export const getCurrentUser = () => request<CurrentUser>("GET", "/api/auth/me");
 export const register = (payload: RegisterPayload) =>
   post<RegisterResponse>("/api/auth/register", payload);
 
+export const forgotPassword = (payload: { email: string }) =>
+  post<{ retryAfterSeconds: number }>("/api/auth/forgot-password", payload);
+
+export const resetPassword = (payload: {
+  email: string;
+  code: string;
+  password: string;
+  confirmPassword: string;
+}) => post("/api/auth/reset-password", payload);
+
 export const verifyEmail = (payload: { email: string; code: string }) =>
   post("/api/auth/verify-email", payload);
 

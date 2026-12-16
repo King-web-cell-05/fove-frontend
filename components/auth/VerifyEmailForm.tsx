@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Mail } from "lucide-react";
 import AuthShell from "./AuthShell";
+import CodeField from "./CodeField";
 import FormField from "./FormField";
 import { EMAIL_RE, resendVerification, verifyEmail } from "@/lib/auth";
 import {
@@ -176,45 +177,16 @@ function VerifyEmailFields({ pending }: { pending: PendingVerification | null })
           />
         )}
 
-        <div>
-          <label htmlFor="code" className="text-[13px] font-semibold text-ink">
-            Verification code
-          </label>
-          <input
-            id="code"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value.replace(/\D/g, ""));
-              setErrors((p) => ({ ...p, code: undefined }));
-            }}
-            onPaste={(e) => {
-              // Accept codes copied with spaces, which maxLength would cut short
-              e.preventDefault();
-              setCode(e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6));
-            }}
-            aria-invalid={!!errors.code}
-            aria-describedby={errors.code ? "code-error" : undefined}
-            className={`mt-1.5 w-full rounded-[10px] border bg-white py-3 text-center text-[26px] font-semibold tabular-nums tracking-[0.4em] indent-[0.4em] outline-none transition focus:ring-4 ${
-              errors.code
-                ? "border-[#e8a39a] focus:border-danger focus:ring-danger/10"
-                : "border-[#c9d5c7] hover:border-[#a9bba7] focus:border-brand focus:ring-brand/10"
-            }`}
-          />
-          {errors.code && (
-            <p
-              id="code-error"
-              role="alert"
-              className="mt-1 flex items-center gap-1.5 text-[12px] font-medium text-[#c24535]"
-            >
-              <AlertCircle size={13} className="shrink-0" />
-              {errors.code}
-            </p>
-          )}
-        </div>
+        <CodeField
+          label="Verification code"
+          length={6}
+          value={code}
+          onValueChange={(v) => {
+            setCode(v);
+            setErrors((p) => ({ ...p, code: undefined }));
+          }}
+          error={errors.code}
+        />
 
         <button
           type="submit"

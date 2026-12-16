@@ -7,13 +7,13 @@ import {
   AlertCircle,
   ArrowRight,
   Loader2,
-  Lock,
   Mail,
   ShieldCheck,
   User,
 } from "lucide-react";
 import AuthShell from "./AuthShell";
 import FormField from "./FormField";
+import NewPasswordFields, { checkNewPassword } from "./NewPasswordFields";
 import { EMAIL_RE, register } from "@/lib/auth";
 import { savePendingVerification } from "@/lib/pendingVerification";
 
@@ -24,20 +24,6 @@ type Errors = {
   confirmPassword?: string;
   terms?: string;
 };
-
-// These four rules match the password settings in the API (Program.cs)
-function strength(pw: string) {
-  const score = [
-    pw.length >= 8,
-    /[a-z]/.test(pw) && /[A-Z]/.test(pw),
-    /\d/.test(pw),
-    /[^A-Za-z0-9]/.test(pw),
-  ].filter(Boolean).length;
-
-  const labels = ["Too weak", "Weak", "Fair", "Good", "Strong"];
-  const colors = ["#dc5d4d", "#dc5d4d", "#e59b43", "#7cc05a", "#3f8a4f"];
-  return { score, label: labels[score], color: colors[score] };
-}
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -62,14 +48,7 @@ export default function RegisterForm() {
     if (!email.trim()) e.email = "Enter your email address.";
     else if (!EMAIL_RE.test(email.trim())) e.email = "Enter a valid email address.";
 
-    if (!password) e.password = "Create a password.";
-    else if (password.length < 8) e.password = "Use at least 8 characters.";
-    else if (strength(password).score < 4)
-      e.password = "Include an uppercase letter, a lowercase letter, a number and a symbol.";
-
-    if (!confirmPassword) e.confirmPassword = "Confirm your password.";
-    else if (confirmPassword !== password)
-      e.confirmPassword = "Passwords do not match.";
+    Object.assign(e, checkNewPassword(password, confirmPassword));
 
     if (!terms) e.terms = "You need to accept the terms to continue.";
 
@@ -106,8 +85,6 @@ export default function RegisterForm() {
     });
     router.push("/verify-email");
   }
-
-  const s = strength(password);
 
   return (
     <AuthShell
@@ -168,57 +145,18 @@ export default function RegisterForm() {
           error={errors.email}
         />
 
-        <div>
-          <FormField
-            id="password"
-            name="password"
-            type="password"
-            label="Password"
-            placeholder="8+ characters, mixed case, number, symbol"
-            autoComplete="new-password"
-            icon={<Lock size={17} />}
-            value={password}
-            onValueChange={(v) => {
-              setPassword(v);
-              clear("password");
-            }}
-            error={errors.password}
-          />
-
-          {password && (
-            <div className="mt-3" aria-live="polite">
-              <div className="flex gap-1.5">
-                {[1, 2, 3, 4].map((i) => (
-                  <span
-                    key={i}
-                    className="h-1.5 flex-1 rounded-full transition-colors duration-300"
-                    style={{
-                      backgroundColor: i <= s.score ? s.color : "#e3ebe1",
-                    }}
-                  />
-                ))}
-              </div>
-              <p className="mt-1.5 text-[11px] font-semibold" style={{ color: s.color }}>
-                {s.label}
-              </p>
-            </div>
-          )}
-        </div>
-
-        <FormField
-          id="confirmPassword"
-          name="confirmPassword"
-          type="password"
-          label="Confirm password"
-          placeholder="Re-enter your password"
-          autoComplete="new-password"
-          icon={<Lock size={17} />}
-          value={confirmPassword}
-          onValueChange={(v) => {
+        <NewPasswordFields
+          password={password}
+          confirmPassword={confirmPassword}
+          errors={errors}
+          onPassword={(v) => {
+            setPassword(v);
+            clear("password");
+          }}
+          onConfirmPassword={(v) => {
             setConfirmPassword(v);
             clear("confirmPassword");
           }}
-          error={errors.confirmPassword}
         />
 
         <div>
@@ -235,11 +173,11 @@ export default function RegisterForm() {
             />
             <span>
               I agree to the{" "}
-              <Link href="/terms" className="font-semibold text-[#174c35] hover:underline">
+              <Link href="/terms" target="_blank" className="font-semibold text-[#174c35] hover:underline">
                 Terms and Conditions
               </Link>{" "}
               and the{" "}
-              <Link href="/privacy" className="font-semibold text-[#174c35] hover:underline">
+              <Link href="/privacy" target="_blank" className="font-semibold text-[#174c35] hover:underline">
                 Privacy Policy
               </Link>
               .

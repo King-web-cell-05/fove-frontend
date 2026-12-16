@@ -24,11 +24,14 @@ export default function LoginForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Show a success banner after email verification (/login?verified=true)
-  const justVerified = useSyncExternalStore(
+  // Show a success banner after /login?verified=true or /login?reset=true
+  const done = useSyncExternalStore(
     noSubscribe,
-    () => new URLSearchParams(window.location.search).has("verified"),
-    () => false
+    () => {
+      const query = new URLSearchParams(window.location.search);
+      return query.has("verified") ? "verified" : query.has("reset") ? "reset" : null;
+    },
+    () => null
   );
 
   function validate(): Errors {
@@ -87,13 +90,15 @@ export default function LoginForm() {
         </>
       }
     >
-      {justVerified && (
+      {done && (
         <div
           role="status"
           className="mb-5 flex items-start gap-2.5 rounded-xl border border-[#cfe5c9] bg-[#eaf5e6] px-4 py-3 text-[13px] font-medium text-[#2f6d3b]"
         >
           <CheckCircle2 size={17} className="mt-0.5 shrink-0" />
-          Email verified. Sign in to continue.
+          {done === "verified"
+            ? "Email verified. Sign in to continue."
+            : "Your password is changed. Sign in with the new one."}
         </div>
       )}
 
