@@ -20,6 +20,7 @@ export type RegisterResponse = {
   email: string;
   emailSent: boolean;
   retryAfterSeconds: number;
+  ownerToken: string;
 };
 
 export type CurrentUser = {
@@ -50,7 +51,7 @@ export const resetPassword = (payload: {
   confirmPassword: string;
 }) => post("/api/auth/reset-password", payload);
 
-export const verifyEmail = (payload: { email: string; code: string }) =>
+export const verifyEmail = (payload: { email: string; code: string; ownerToken: string }) =>
   post("/api/auth/verify-email", payload);
 
 export const resendVerification = (payload: { email: string }) =>

@@ -82,6 +82,7 @@ export default function RegisterForm() {
     savePendingVerification({
       email: res.data.email,
       emailSent: res.data.emailSent,
+      ownerToken: res.data.ownerToken,
     });
     router.push("/verify-email");
   }

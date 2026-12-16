@@ -8,6 +8,7 @@ export type ApiResult<T = unknown> =
       status: number;
       /** Machine-readable reason, such as "emailNotVerified" */
       code?: string;
+      ownerToken?: string;
       message: string;
       fieldErrors?: Record<string, string>;
       retryAfterSeconds?: number;
@@ -17,6 +18,7 @@ export type ApiResult<T = unknown> =
 // "detail" is written for users; "title" is only the HTTP status name.
 type ProblemBody = {
   code?: string;
+  ownerToken?: string;
   detail?: string;
   errors?: unknown;
   retryAfterSeconds?: number;
@@ -81,6 +83,7 @@ export async function request<T>(
       ok: false,
       status: res.status,
       code: problem.code,
+      ownerToken: problem.ownerToken,
       message: problem.detail ?? fallbackMessage(res.status),
       fieldErrors: Object.keys(fieldErrors).length ? fieldErrors : undefined,
       retryAfterSeconds: problem.retryAfterSeconds,

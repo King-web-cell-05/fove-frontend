@@ -59,7 +59,11 @@ export default function LoginForm() {
     setLoading(false);
 
     if (!res.ok && res.code === "emailNotVerified") {
-      savePendingVerification({ email: email.trim(), emailSent: null });
+      savePendingVerification({
+        email: email.trim(),
+        emailSent: null,
+        ownerToken: res.ownerToken ?? "",
+      });
       router.push("/verify-email");
       return;
     }
