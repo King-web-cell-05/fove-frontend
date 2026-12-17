@@ -56,6 +56,12 @@ A normal map tells you how to get there. FOVE also tells you what the road is li
 - **"Is it still there?"** Drivers confirm a hazard or say that it is fixed.
 - **Email updates** when a report is verified, under repair, resolved or rejected.
 
+### Install
+
+- **Works as an app** on phones and computers, with its own icon and full screen. Use **Install app** on the website. iPhones show the steps instead, because Apple has no install window.
+- **Links open in the app** on Android and computers when the browser supports it. iPhones always open links in the browser.
+- **Nothing old when offline.** A page says that there is no internet, instead of showing old hazards.
+
 ### Manage
 
 - **Review area** for admins, with photos, history, corrections and hazards that people call fixed.

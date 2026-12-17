@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>You are offline | FOVE Road Sense</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: start;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #f7f9f6;
+        color: #14231b;
+        font: 16px/1.65 system-ui, sans-serif;
+      }
+      h1 {
+        margin: 28px 0 10px;
+        font-size: 32px;
+        line-height: 1.15;
+        letter-spacing: -0.03em;
+      }
+      p {
+        margin: 0 0 28px;
+        max-width: 420px;
+        color: #4f5f55;
+      }
+      a {
+        padding: 12px 22px;
+        border-radius: 9px;
+        background: #174c35;
+        color: #fff;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #174c35;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="52" height="52" viewBox="0 0 64 64" role="img" aria-label="FOVE">
+      <rect width="64" height="64" rx="15" fill="#174c35" />
+      <path d="M17.5 12.5H48.5V21.5H31.5V30.5H44.5V39.5H31.5V52.5H17.5Z" fill="#b7f56a" stroke="#b7f56a" stroke-width="3" stroke-linejoin="round" />
+      <path d="M22.8 17h3.4v7.5h-3.4zM22.8 29h3.4v7.5h-3.4zM22.8 41h3.4v7.5h-3.4z" fill="#174c35" />
+    </svg>
+    <h1>You are offline.</h1>
+    <p>FOVE needs the internet to show current hazards and weather. Check your connection, then try again.</p>
+    <a href="">Try again</a>
+  </body>
+</html>

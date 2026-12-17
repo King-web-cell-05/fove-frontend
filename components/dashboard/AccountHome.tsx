@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Map, Navigation, Plus } from "lucide-react";
 import TripFields from "@/components/map/TripFields";
+import InstallStrip from "@/components/install/InstallStrip";
 import ReportList from "@/components/reports/ReportList";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { getReportCounts } from "@/lib/reports";
@@ -27,6 +28,7 @@ export default function AccountHome() {
       {user && (
         <>
           <Welcome user={user} />
+          <InstallStrip />
           <Counts />
           <div className="mt-12 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_380px]">
             <ReportList />

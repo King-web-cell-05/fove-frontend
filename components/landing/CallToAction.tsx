@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import InstallButton from "@/components/install/InstallButton";
 
 const road = "M-40 450 C 320 400, 640 470, 920 320 S 1260 60, 1500 90";
 
@@ -37,14 +38,17 @@ export default function CallToAction() {
           Help make road conditions more visible, easier to understand and
           easier to monitor.
         </p>
-        <Link href="/register" className="btn btn-lime group mt-9">
-          Create your account
-          <ArrowRight
-            size={16}
-            aria-hidden="true"
-            className="transition-transform duration-200 group-hover:translate-x-0.5"
-          />
-        </Link>
+        <div className="mt-9 flex flex-wrap gap-3">
+          <Link href="/register" className="btn btn-lime group">
+            Create your account
+            <ArrowRight
+              size={16}
+              aria-hidden="true"
+              className="transition-transform duration-200 group-hover:translate-x-0.5"
+            />
+          </Link>
+          <InstallButton className="border-white/30 text-white hover:border-white" />
+        </div>
       </div>
     </section>
   );
