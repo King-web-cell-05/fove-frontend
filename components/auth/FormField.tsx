@@ -89,7 +89,7 @@ export default function FormField({
           onChange={(event) =>
             onValueChange(event.target.value)
           }
-          className={`w-full rounded-[10px] border bg-white py-[var(--field-py,0.75rem)] pl-11 text-[14px] text-[#0f1f18] outline-none transition-all duration-200 placeholder:text-[#87958b] ${
+          className={`w-full rounded-[10px] border bg-white py-[var(--field-py,0.75rem)] pl-11 text-[16px] sm:text-[14px] text-[#0f1f18] outline-none transition-all duration-200 placeholder:text-[#87958b] ${
             isPassword ? "pr-12" : "pr-4"
           } ${
             hasError
