@@ -13,6 +13,8 @@ type Props = {
   onChange: (change: (old: TripEnds) => TripEnds) => void;
   /** Lets the user press the map where the trip starts */
   onPickStart: () => void;
+  /** True while the page itself is already looking for the user */
+  finding?: boolean;
   /** Shows results inside the page flow, for use in a scrolling panel */
   inline?: boolean;
   /** For a dark background */
@@ -25,18 +27,23 @@ const toPoint = ({ name, latitude, longitude }: Place): TripPoint => ({
   longitude,
 });
 
-export default function TripFields({ ends, onChange, onPickStart, inline, dark }: Props) {
-  const [locating, setLocating] = useState(false);
+export default function TripFields({ ends, onChange, onPickStart, finding, inline, dark }: Props) {
+  const [asked, setAsked] = useState(false);
+  const locating = asked || finding;
   const [problem, setProblem] = useState<string | null>(null);
 
   async function useMe() {
-    setLocating(true);
+    setAsked(true);
     setProblem(null);
     const found = await findMe();
-    setLocating(false);
+    setAsked(false);
 
     if (!found.ok) {
-      setProblem(`${found.message} Type where you start, or choose it on the map.`);
+      setProblem(
+        ends.from?.name === MY_LOCATION
+          ? `${found.message} Your earlier location is still used.`
+          : `${found.message} Type where you start, or choose it on the map.`
+      );
       return;
     }
     onChange((old) => ({
@@ -50,7 +57,7 @@ export default function TripFields({ ends, onChange, onPickStart, inline, dark }
 
   return (
     <div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1 space-y-2">
           <PlaceSearch
             key={`from-${ends.version}`}
@@ -83,7 +90,7 @@ export default function TripFields({ ends, onChange, onPickStart, inline, dark }
               version: version + 1,
             }))
           }
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
+          className={`mt-[30px] grid h-11 w-11 shrink-0 place-items-center rounded-xl ${
             dark ? "text-white hover:bg-white/10" : "text-brand hover:bg-mist"
           }`}
         >

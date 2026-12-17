@@ -27,7 +27,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${API_URL} https://tile.openstreetmap.org https://*.tile.openstreetmap.org https://*.wikimedia.org`,
   "font-src 'self' data:",
-  `connect-src 'self' ${API_URL}${isDev ? " ws: wss:" : ""}`,
+  `connect-src 'self' ${API_URL} https://photon.komoot.io${isDev ? " ws: wss:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

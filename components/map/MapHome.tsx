@@ -15,7 +15,7 @@ import {
   type MapView,
 } from "@/lib/map";
 import type { ApiResult } from "@/lib/api";
-import { findMe } from "@/lib/location";
+import { findMe, locationOffMessage } from "@/lib/location";
 import { getPlaceName, readHash, type Place } from "@/lib/places";
 import {
   decodeShape,
@@ -72,6 +72,8 @@ export default function MapHome() {
   const [picking, setPicking] = useState(false);
   const [trip, setTrip] = useState<Trip | null>(null);
   const [locating, setLocating] = useState(false);
+  /** Looking for the start of a trip */
+  const [finding, setFinding] = useState(false);
   const [locationProblem, setLocationProblem] = useState<string | null>(null);
 
   /** A trip that is about to start, is going on, or just ended */
@@ -130,7 +132,7 @@ export default function MapHome() {
       ),
     onRefused: () => {
       setJourney(null);
-      setLocationProblem("Location access is off. Allow it in your browser settings to start.");
+      setLocationProblem(locationOffMessage());
     },
     onArrived: (last) => finish(last, true),
   });
@@ -204,7 +206,9 @@ export default function MapHome() {
     if (start || ends?.from) return;
 
     // Most trips start here. If it fails, the planner has a button and a box.
+    setFinding(true);
     const found = await findMe();
+    setFinding(false);
     if (!found.ok) return;
     const mine = { ...found.position, accuracy: found.accuracy };
     setMe(mine);
@@ -398,6 +402,7 @@ export default function MapHome() {
           onChange={changeEnds}
           hidden={selected !== null || picking || busy}
           onPickStart={() => setPicking(true)}
+          finding={finding}
           onTrip={setTrip}
           onHazard={(hazard) => {
             setGoTo(hazard);

@@ -1,4 +1,5 @@
-import { request } from "./api";
+import { request, type ApiResult } from "./api";
+import { searchFromHere } from "./photon";
 
 export type Place = {
   name: string;
@@ -27,8 +28,45 @@ type Point = { latitude: number; longitude: number };
 const at = ({ latitude, longitude }: Point) =>
   `latitude=${latitude}&longitude=${longitude}`;
 
-export const searchPlaces = (text: string) =>
-  request<Place[]>("GET", `/api/places/search?q=${encodeURIComponent(text)}`);
+/** How long to wait for our server before asking the place service from this device */
+const SERVER_PATIENCE = 5000;
+/** How long to leave our server alone after it could not search */
+const SERVER_REST = 10 * 60_000;
+let serverRestsUntil = 0;
+
+/**
+ * Our server asks first, which keeps the user's internet address private. The place
+ * service sometimes refuses busy servers, and then this device asks it instead.
+ */
+export async function searchPlaces(text: string): Promise<ApiResult<Place[]>> {
+  let problem: ApiResult<Place[]> | null = null;
+
+  if (Date.now() >= serverRestsUntil) {
+    const answer = await Promise.race([
+      request<Place[]>("GET", `/api/places/search?q=${encodeURIComponent(text)}`),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), SERVER_PATIENCE)),
+    ]);
+    // Below 500 our server did its work, also when it refused the question
+    if (answer && (answer.ok || (answer.status >= 400 && answer.status < 500))) return answer;
+    problem = answer;
+  }
+
+  const places = await searchFromHere(text);
+  if (places) {
+    // A server that is only slow to wake up gets another chance right away
+    if (problem) serverRestsUntil = Date.now() + SERVER_REST;
+    return { ok: true, data: places };
+  }
+
+  serverRestsUntil = 0;
+  return (
+    problem ?? {
+      ok: false,
+      status: 0,
+      message: "Place search is not available right now. Please try again shortly.",
+    }
+  );
+}
 
 export const getPlaceName = (point: Point) =>
   request<{ name: string | null; detail: string | null }>(

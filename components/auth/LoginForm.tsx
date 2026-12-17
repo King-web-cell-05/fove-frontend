@@ -7,6 +7,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock, Mail } from "luci
 import AuthShell from "./AuthShell";
 import FormField from "./FormField";
 import { EMAIL_RE, login } from "@/lib/auth";
+import { isInstalledApp } from "@/lib/install";
 import { savePendingVerification } from "@/lib/pendingVerification";
 
 type Errors = { email?: string; password?: string };
@@ -19,7 +20,10 @@ export default function LoginForm() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [remember, setRemember] = useState(false);
+  // Phones close apps all the time, so in the app people stay signed in unless they say no
+  const inApp = useSyncExternalStore(noSubscribe, isInstalledApp, () => false);
+  const [choice, setChoice] = useState<boolean | null>(null);
+  const remember = choice ?? inApp;
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -161,7 +165,7 @@ export default function LoginForm() {
           <input
             type="checkbox"
             checked={remember}
-            onChange={(e) => setRemember(e.target.checked)}
+            onChange={(e) => setChoice(e.target.checked)}
             className="h-4 w-4 cursor-pointer rounded border-[#c3d4bf] accent-[#174c35]"
           />
           Remember me

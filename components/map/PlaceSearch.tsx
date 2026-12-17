@@ -33,6 +33,7 @@ export default function PlaceSearch({
   const [text, setText] = useState(initialText);
   const [places, setPlaces] = useState<Place[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const [searching, setSearching] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -55,6 +56,7 @@ export default function PlaceSearch({
     setText(next);
     setActive(-1);
     setMessage(null);
+    setFailed(false);
 
     const wanted = next.trim();
     if (wanted.length < 2) {
@@ -71,6 +73,7 @@ export default function PlaceSearch({
       if (mine !== turn.current) return;
       setSearching(false);
       setPlaces(res.ok ? res.data : []);
+      setFailed(!res.ok);
       setMessage(
         !res.ok
           ? res.message
@@ -146,7 +149,11 @@ export default function PlaceSearch({
           placeholder={placeholder}
           value={text}
           onChange={(event) => onType(event.target.value)}
-          onFocus={() => setOpen(places.length > 0)}
+          onFocus={() => {
+            // A search that failed gets a new chance
+            if (failed) onType(text);
+            else setOpen(places.length > 0 || message !== null);
+          }}
           onKeyDown={onKeyDown}
           className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-muted"
         />

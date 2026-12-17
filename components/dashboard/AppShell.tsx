@@ -3,16 +3,20 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut } from "lucide-react";
+import { Loader2, LogOut } from "lucide-react";
 import Logo from "@/components/Logo";
 import { isAdmin } from "@/lib/admin";
 import { getCurrentUser, logout } from "@/lib/auth";
+import { SigningOut, WakingUp } from "./Connecting";
 import { ErrorNotice } from "./Notices";
 
 const LINKS = [
   { href: "/map", label: "Map" },
   { href: "/dashboard", label: "Dashboard" },
 ];
+
+/** A server that is awake answers well before this */
+const SLOW_AFTER = 4000;
 
 const ADMIN_LINK = { href: "/admin", label: "Admin" };
 
@@ -29,28 +33,34 @@ export default function AppShell({ children, fullScreen }: Props) {
   const [signingOut, setSigningOut] = useState(false);
 
   const [admin, setAdmin] = useState(false);
+  const [slow, setSlow] = useState(false);
 
   useEffect(() => {
     let current = true;
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER);
     getCurrentUser().then((res) => {
-      if (current) setAdmin(res.ok && isAdmin(res.data));
+      if (!current) return;
+      clearTimeout(timer);
+      setSlow(false);
+      setAdmin(res.ok && isAdmin(res.data));
     });
     return () => {
       current = false;
+      clearTimeout(timer);
     };
   }, []);
 
   async function onSignOut() {
     setSigningOut(true);
-    const res = await logout();
+    setError(null);
 
-    if (res.ok) {
+    if (await logout()) {
       // A full page load, so nothing this user saw stays in memory
       window.location.replace("/login");
       return;
     }
     setSigningOut(false);
-    setError(`You are still signed in. ${res.message}`);
+    setError("You are still signed in. Please check your connection and try again.");
   }
 
   return (
@@ -78,14 +88,18 @@ export default function AppShell({ children, fullScreen }: Props) {
               aria-label="Sign out"
               className="btn btn-secondary min-h-10 px-3 sm:px-4"
             >
-              <LogOut size={15} aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {signingOut ? "Signing out…" : "Sign out"}
-              </span>
+              {signingOut ? (
+                <Loader2 size={15} className="animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut size={15} aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">Sign out</span>
             </button>
           </nav>
         </div>
       </header>
+      {slow && !signingOut && <WakingUp />}
+      {signingOut && <SigningOut />}
 
       <main className={fullScreen ? "relative min-h-0 flex-1" : "wrap py-10 md:py-16"}>
         {error && <ErrorNotice message={error} />}

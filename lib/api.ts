@@ -50,10 +50,38 @@ function fallbackMessage(status: number): string {
   return "Something went wrong on our side. Please try again shortly.";
 }
 
+/** Stopped when the user signs out, see stopRequests */
+let running = new AbortController();
+
+/** A late answer could bring the login cookie back, so none may arrive after signing out. */
+export function stopRequests() {
+  running.abort();
+  running = new AbortController();
+}
+
+const RETRY_PAUSE = 1200;
+
+/** Asks once more when a question got lost, such as when a phone changes network. */
 export async function request<T>(
   method: "GET" | "POST",
   path: string,
   /** A file is sent as it is, anything else as JSON */
+  body?: unknown
+): Promise<ApiResult<T>> {
+  const { signal } = running;
+  const first = await send<T>(method, path, signal, body);
+  const lost = !first.ok && [0, 502, 504].includes(first.status);
+  // Sending something twice could save it twice
+  if (method !== "GET" || !lost || signal.aborted) return first;
+
+  await new Promise((resolve) => setTimeout(resolve, RETRY_PAUSE));
+  return signal.aborted ? first : send<T>(method, path, signal);
+}
+
+async function send<T>(
+  method: "GET" | "POST",
+  path: string,
+  signal: AbortSignal,
   body?: unknown
 ): Promise<ApiResult<T>> {
   const isFile = body instanceof Blob;
@@ -65,6 +93,7 @@ export async function request<T>(
         ? { "Content-Type": isFile ? body.type : "application/json" }
         : undefined,
       credentials: "include",
+      signal,
       body: isFile ? body : body ? JSON.stringify(body) : undefined,
     });
 

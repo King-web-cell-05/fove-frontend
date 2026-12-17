@@ -29,7 +29,7 @@ export const isInstalledApp = () =>
   window.matchMedia("(display-mode: standalone)").matches ||
   (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-const isAppleMobile = () =>
+export const isAppleMobile = () =>
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   // iPads say they are a Mac
   (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);

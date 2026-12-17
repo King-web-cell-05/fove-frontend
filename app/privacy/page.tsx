@@ -127,7 +127,8 @@ const SECTIONS: Section[] = [
           </li>
           <li>
             <strong>Photon</strong> finds places. Our server sends it what you search for, or
-            the spot you want a name for.
+            the spot you want a name for. If our server can&apos;t reach it, your browser sends your
+            search directly, so Photon then sees your internet (IP) address.
           </li>
           <li>
             <strong>Valhalla</strong> calculates routes. Our server sends it your start and
@@ -153,7 +154,8 @@ const SECTIONS: Section[] = [
       <p>
         We use one cookie, which keeps you signed in. It ends after 7 days without activity, or
         when you close your browser if you didn&apos;t choose “Remember me”. While you verify
-        your email, your browser tab also remembers your address. We use no advertising or
+        your email, your browser tab also remembers your address. Your browser keeps your first
+        name until you sign out, so your dashboard can greet you quickly. We use no advertising or
         tracking cookies.
       </p>
     ),

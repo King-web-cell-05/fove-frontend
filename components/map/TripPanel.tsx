@@ -64,6 +64,8 @@ type Props = {
   ends: TripEnds;
   onChange: (change: (old: TripEnds) => TripEnds) => void;
   onPickStart: () => void;
+  /** True while the map is looking for the user */
+  finding: boolean;
   hidden: boolean;
   /** The trip to draw on the map. Must keep the same identity. */
   onTrip: (trip: Trip | null) => void;
@@ -78,6 +80,7 @@ export default function TripPanel({
   ends,
   onChange,
   onPickStart,
+  finding,
   hidden,
   onTrip,
   onHazard,
@@ -89,7 +92,7 @@ export default function TripPanel({
   return (
     <Panel title="Plan a trip" hidden={hidden} onClose={onClose}>
       <div className="mt-4">
-        <TripFields ends={ends} onChange={onChange} onPickStart={onPickStart} inline />
+        <TripFields ends={ends} onChange={onChange} onPickStart={onPickStart} finding={finding} inline />
       </div>
       {from && to ? (
         <Results

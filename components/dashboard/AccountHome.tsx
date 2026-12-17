@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Map, Navigation, Plus } from "lucide-react";
 import TripFields from "@/components/map/TripFields";
 import InstallStrip from "@/components/install/InstallStrip";
 import ReportList from "@/components/reports/ReportList";
-import { getCurrentUser, type CurrentUser } from "@/lib/auth";
+import { firstName, getCurrentUser, rememberedName } from "@/lib/auth";
 import { getReportCounts } from "@/lib/reports";
 import { tripToHash, type TripEnds } from "@/lib/trips";
 import { useLoad } from "@/lib/useLoad";
@@ -16,18 +16,23 @@ import LatestHazards from "./LatestHazards";
 import NearYou from "./NearYou";
 import { ErrorNotice, Loading } from "./Notices";
 
+const noSubscribe = () => () => {};
+
 // The API decides who is signed in. This page only reacts to its answer.
+// Someone who was here before sees the page at once, and each part loads by itself.
 export default function AccountHome() {
   const { data: user, error, retry } = useLoad(getCurrentUser);
+  const remembered = useSyncExternalStore(noSubscribe, rememberedName, () => null);
+  const name = user ? firstName(user) : remembered;
 
   return (
     <AppShell>
       {error && <ErrorNotice message={error.message} onRetry={retry} />}
-      {!user && !error && <Loading label="Loading your account…" />}
+      {!name && !error && <Loading label="Loading your account…" />}
 
-      {user && (
+      {name && (user || !error) && (
         <>
-          <Welcome user={user} />
+          <Welcome name={name} />
           <InstallStrip />
           <Counts />
           <div className="mt-12 grid items-start gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -49,7 +54,7 @@ function greeting() {
   return hour < 17 ? "Good afternoon" : "Good evening";
 }
 
-function Welcome({ user }: { user: CurrentUser }) {
+function Welcome({ name }: { name: string }) {
   const router = useRouter();
   const [ends, setEnds] = useState<TripEnds>({ from: null, to: null, version: 0 });
   const { from, to } = ends;
@@ -58,7 +63,7 @@ function Welcome({ user }: { user: CurrentUser }) {
     <section className="rounded-2xl bg-night px-5 py-8 text-white sm:px-9 sm:py-10">
       <h1 className="break-words text-[clamp(1.9rem,4vw,2.9rem)]">
         {greeting()},{" "}
-        <span className="accent-serif text-lime">{user.fullName.split(" ")[0]}.</span>
+        <span className="accent-serif text-lime">{name}.</span>
       </h1>
       <p className="mt-3 max-w-[520px] text-[16px] text-[#c3d2c7]">
         Plan your trip. See the time, roads, hazards and weather before you leave.
