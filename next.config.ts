@@ -6,8 +6,12 @@ const isDev = process.env.NODE_ENV === "development";
 // the API. The login cookie then belongs to the website's own address. Cookies from
 // a second address are refused by many browsers.
 const API_ORIGIN = process.env.API_ORIGIN?.trim().replace(/\/+$/, "");
-if (API_ORIGIN && !/^https?:\/\/[^/]+$/.test(API_ORIGIN)) {
+if (API_ORIGIN && !/^(https:\/\/[^/]+|http:\/\/localhost:\d+)$/.test(API_ORIGIN)) {
   throw new Error("API_ORIGIN must be only an address, such as https://api.example.com");
+}
+// The API only answers requests that carry this key. proxy.ts adds it.
+if (API_ORIGIN && !process.env.API_PROXY_KEY?.trim()) {
+  throw new Error("API_ORIGIN also needs API_PROXY_KEY");
 }
 
 // Where the browser sends API requests. Empty means this website's own address.

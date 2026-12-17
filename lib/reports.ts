@@ -1,4 +1,5 @@
 import { API_URL, request } from "./api";
+import { shrinkPhoto } from "./shrinkPhoto";
 
 export const SEVERITIES = [
   { value: "Low", hint: "Easy to avoid" },
@@ -115,7 +116,7 @@ export async function uploadPhotos(
     const res = await request(
       "POST",
       `/api/reports/${encodeURIComponent(reportId)}/photos`,
-      file
+      await shrinkPhoto(file)
     );
     if (!res.ok) {
       failed += 1;

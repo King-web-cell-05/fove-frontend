@@ -80,6 +80,7 @@ Open the address that the terminal shows, usually http://localhost:3000. In deve
 |---|---|---|
 | `NEXT_PUBLIC_API_URL` | `http://localhost:5282` with `npm run dev` | Address the browser uses for the API on your computer |
 | `API_ORIGIN` | Not set | Online only. Address of the live API, such as `https://api.example.com`. The website then passes `/api` requests to it, so the login cookie works. Build again after changing it |
+| `API_PROXY_KEY` | Not set | Online only, and secret. The same value as `Website__ProxyKey` on the API. `proxy.ts` sends it, so the API can refuse anyone who goes around the website. Never add `NEXT_PUBLIC_` to its name |
 
 Put it in `.env.local`, which Git ignores. Everything that starts with `NEXT_PUBLIC_` can be read by every visitor, so never put a secret in it.
 
