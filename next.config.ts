@@ -1,7 +1,19 @@
 import type { NextConfig } from "next";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5282";
 const isDev = process.env.NODE_ENV === "development";
+
+// Online, the browser only talks to this website, which passes /api requests on to
+// the API. The login cookie then belongs to the website's own address. Cookies from
+// a second address are refused by many browsers.
+const API_ORIGIN = process.env.API_ORIGIN?.trim().replace(/\/+$/, "");
+if (API_ORIGIN && !/^https?:\/\/[^/]+$/.test(API_ORIGIN)) {
+  throw new Error("API_ORIGIN must be only an address, such as https://api.example.com");
+}
+
+// Where the browser sends API requests. Empty means this website's own address.
+const API_URL = API_ORIGIN
+  ? ""
+  : (process.env.NEXT_PUBLIC_API_URL ?? (isDev ? "http://localhost:5282" : ""));
 
 // What the pages may load and contact. Anything else is blocked by the browser.
 // Next.js puts small scripts inside the page, which is why 'unsafe-inline' is needed.
@@ -30,6 +42,12 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { NEXT_PUBLIC_API_URL: API_URL },
+  async rewrites() {
+    return API_ORIGIN
+      ? [{ source: "/api/:path*", destination: `${API_ORIGIN}/api/:path*` }]
+      : [];
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -78,7 +78,8 @@ Open the address that the terminal shows, usually http://localhost:3000. In deve
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `NEXT_PUBLIC_API_URL` | `http://localhost:5282` | Address of the API |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:5282` with `npm run dev` | Address the browser uses for the API on your computer |
+| `API_ORIGIN` | Not set | Online only. Address of the live API, such as `https://api.example.com`. The website then passes `/api` requests to it, so the login cookie works. Build again after changing it |
 
 Put it in `.env.local`, which Git ignores. Everything that starts with `NEXT_PUBLIC_` can be read by every visitor, so never put a secret in it.
 

@@ -1,4 +1,5 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5282";
+// Set in next.config.ts. Empty when the website passes API requests on itself.
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export type ApiResult<T = unknown> =
   | { ok: true; data: T }
