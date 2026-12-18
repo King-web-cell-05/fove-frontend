@@ -192,3 +192,18 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* The moving line of the loading screen */
+@keyframes loading-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.loading-bar {
+  animation: loading-bar 1.3s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+

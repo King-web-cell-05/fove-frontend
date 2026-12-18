@@ -14,7 +14,8 @@ import { useLoad } from "@/lib/useLoad";
 import AppShell from "./AppShell";
 import LatestHazards from "./LatestHazards";
 import NearYou from "./NearYou";
-import { ErrorNotice, Loading } from "./Notices";
+import LoadingScreen from "@/components/LoadingScreen";
+import { ErrorNotice } from "./Notices";
 
 const noSubscribe = () => () => {};
 
@@ -28,7 +29,7 @@ export default function AccountHome() {
   return (
     <AppShell>
       {error && <ErrorNotice message={error.message} onRetry={retry} />}
-      {!name && !error && <Loading label="Loading your account…" />}
+      {!name && !error && <LoadingScreen label="Loading your account" />}
 
       {name && (user || !error) && (
         <>

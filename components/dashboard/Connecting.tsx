@@ -1,18 +1,9 @@
 import { Loader2 } from "lucide-react";
+import LoadingScreen from "@/components/LoadingScreen";
 
 /** Covers the page, so that the press on "Sign out" is never in doubt. */
 export function SigningOut() {
-  return (
-    <div
-      role="status"
-      className="fixed inset-0 z-[2000] grid place-items-center bg-canvas"
-    >
-      <p className="flex items-center gap-3 text-[17px] font-semibold text-brand">
-        <Loader2 size={20} className="animate-spin" aria-hidden="true" />
-        Signing you out…
-      </p>
-    </div>
-  );
+  return <LoadingScreen label="Signing you out" explainWait={false} />;
 }
 
 /** The free server sleeps when nobody uses FOVE. Say so instead of only spinning. */

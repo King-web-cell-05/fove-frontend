@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>You are offline | FOVE Road Sense</title>
+    <title>Can't reach FOVE | FOVE Road Sense</title>
     <style>
       body {
         margin: 0;
@@ -50,8 +50,18 @@
       <path d="M17.5 12.5H48.5V21.5H31.5V30.5H44.5V39.5H31.5V52.5H17.5Z" fill="#b7f56a" stroke="#b7f56a" stroke-width="3" stroke-linejoin="round" />
       <path d="M22.8 17h3.4v7.5h-3.4zM22.8 29h3.4v7.5h-3.4zM22.8 41h3.4v7.5h-3.4z" fill="#174c35" />
     </svg>
-    <h1>You are offline.</h1>
-    <p>FOVE needs the internet to show current hazards and weather. Check your connection, then try again.</p>
+    <h1>Can&rsquo;t reach FOVE.</h1>
+    <p>FOVE needs the internet to show current hazards and weather. Check your connection, then try again. If you are online, FOVE may only be slow for a moment.</p>
     <a href="">Try again</a>
+    <script>
+      // A page that never answered can hold up the same address for a while,
+      // so ask again under a slightly different one
+      document.querySelector("a").addEventListener("click", function (event) {
+        event.preventDefault();
+        var url = new URL(location.href);
+        url.searchParams.set("again", Date.now());
+        location.replace(url);
+      });
+    </script>
   </body>
 </html>

@@ -1,7 +1,9 @@
-// Shows a friendly page when there is no internet. Nothing else is stored: hazards and
+// Shows a friendly page when FOVE can't load. Nothing else is stored: hazards and
 // weather must never be old, and reports are private.
-const CACHE = "fove-offline-1";
+const CACHE = "fove-offline-2";
 const OFFLINE_PAGE = "/offline.html";
+/** A page that has not started to arrive by then will not come. Never leave a white screen. */
+const LONGEST_WAIT = 12_000;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -25,5 +27,21 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.mode !== "navigate") return;
-  event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_PAGE)));
+  event.respondWith(pageOrOffline(event.request));
 });
+
+async function pageOrOffline(request) {
+  let timer;
+  const tooSlow = new Promise((resolve) => {
+    timer = setTimeout(resolve, LONGEST_WAIT, null);
+  });
+  try {
+    const page = await Promise.race([fetch(request), tooSlow]);
+    if (page) return page;
+  } catch {
+    // No internet
+  } finally {
+    clearTimeout(timer);
+  }
+  return (await caches.match(OFFLINE_PAGE)) ?? Response.error();
+}
