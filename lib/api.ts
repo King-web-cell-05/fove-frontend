@@ -7,6 +7,8 @@ export type ApiResult<T = unknown> =
       ok: false;
       /** HTTP status, or 0 when the server could not be reached */
       status: number;
+      /** False when the answer came from the website or the network, not the API */
+      fromApi?: boolean;
       /** Machine-readable reason, such as "emailNotVerified" */
       code?: string;
       ownerToken?: string;
@@ -47,6 +49,9 @@ function fallbackMessage(status: number): string {
     return "Only admins can use this page. If you just became one, sign out and in again.";
   }
   if (status === 429) return "Too many attempts. Please wait a moment and try again.";
+  if (status >= 502 && status <= 504) {
+    return "FOVE's server is not answering yet. Please try again in a minute.";
+  }
   return "Something went wrong on our side. Please try again shortly.";
 }
 
@@ -59,23 +64,42 @@ export function stopRequests() {
   running = new AbortController();
 }
 
-const RETRY_PAUSE = 1200;
+/**
+ * Pauses before asking again. Together about a minute, which is how long the free
+ * server can take to wake up after a quiet time.
+ */
+const RETRY_PAUSES = [1500, 3000, 5000, 8000, 10_000, 12_000, 15_000, 15_000];
 
-/** Asks once more when a question got lost, such as when a phone changes network. */
+type Options = {
+  /** Only reads, so asking twice is harmless. Always true for GET. */
+  repeatable?: boolean;
+};
+
+/**
+ * Keeps asking while the server wakes up or a phone changes network. The website
+ * answers 502 or 504 when the server does not, and the server itself never does.
+ */
 export async function request<T>(
   method: "GET" | "POST",
   path: string,
   /** A file is sent as it is, anything else as JSON */
-  body?: unknown
+  body?: unknown,
+  { repeatable = method === "GET" }: Options = {}
 ): Promise<ApiResult<T>> {
   const { signal } = running;
-  const first = await send<T>(method, path, signal, body);
-  const lost = !first.ok && [0, 502, 504].includes(first.status);
-  // Sending something twice could save it twice
-  if (method !== "GET" || !lost || signal.aborted) return first;
+  let answer = await send<T>(method, path, signal, body);
 
-  await new Promise((resolve) => setTimeout(resolve, RETRY_PAUSE));
-  return signal.aborted ? first : send<T>(method, path, signal);
+  for (const pause of RETRY_PAUSES) {
+    const lost = !answer.ok && [0, 502, 503, 504].includes(answer.status) && !answer.fromApi;
+    // Without internet, waiting does not help, and the user should know at once.
+    // Sending something twice could save it twice.
+    if (!lost || !repeatable || signal.aborted || !navigator.onLine) return answer;
+
+    await new Promise((resolve) => setTimeout(resolve, pause));
+    if (signal.aborted) return answer;
+    answer = await send<T>(method, path, signal, body);
+  }
+  return answer;
 }
 
 async function send<T>(
@@ -112,6 +136,7 @@ async function send<T>(
     return {
       ok: false,
       status: res.status,
+      fromApi: problem.detail !== undefined || problem.errors !== undefined,
       code: problem.code,
       ownerToken: problem.ownerToken,
       message: problem.detail ?? fallbackMessage(res.status),

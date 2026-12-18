@@ -73,11 +73,17 @@ export type Trip = {
 export const MY_LOCATION = "My location";
 
 export const planTrip = (from: TripPoint, to: TripPoint, mode: TripMode) =>
-  request<Trip>("POST", "/api/trips", {
-    from: { latitude: from.latitude, longitude: from.longitude },
-    to: { latitude: to.latitude, longitude: to.longitude },
-    mode,
-  });
+  request<Trip>(
+    "POST",
+    "/api/trips",
+    {
+      from: { latitude: from.latitude, longitude: from.longitude },
+      to: { latitude: to.latitude, longitude: to.longitude },
+      mode,
+    },
+    // Only works out a route. Nothing is saved.
+    { repeatable: true }
+  );
 
 export function formatMinutes(minutes: number) {
   const total = Math.max(1, Math.round(minutes));
